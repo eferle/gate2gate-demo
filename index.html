@@ -84,7 +84,7 @@ select.pill{padding:8px 10px}
   font-size:14px;display:flex;align-items:center;gap:7px;box-shadow:0 4px 16px #0a5aff33}
 .pillbar{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .pillbar::-webkit-scrollbar{display:none}
-.tools{position:absolute;right:14px;bottom:calc(var(--sheet,45%) + 14px);z-index:2;display:grid;gap:7px;transition:bottom .2s ease}
+.tools{position:absolute;right:14px;bottom:min(calc(var(--sheet,45%) + 14px),58%);z-index:2;display:grid;gap:7px;transition:bottom .2s ease}
 .tools button{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--ink-2);
   font-size:17px;font-weight:650;display:grid;place-items:center;box-shadow:0 4px 16px #10182814}
 .toast{position:absolute;left:14px;right:14px;top:132px;z-index:3;display:flex;align-items:center;gap:11px;background:#fff;
@@ -158,6 +158,39 @@ dialog.full article{padding:0;gap:0;max-height:100dvh;overflow:hidden}
 .field{display:grid;gap:6px;font-weight:650;font-size:13.5px}
 .field input{height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px}
 .stack{display:grid;gap:9px}
+/* ---------- Profil, Login & Roboter ---------- */
+.topbar{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:750;font-size:16px;letter-spacing:-.01em}
+.brand img{width:26px;height:26px}
+.account{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:5px 13px 5px 5px;font-weight:650;font-size:13px;box-shadow:0 4px 16px #10182814;margin-left:auto}
+.account .av{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.account.on .av{background:var(--ok)}
+.account .av svg{width:18px;height:18px}
+.condgrid{display:grid;gap:8px}
+.cond{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:13px;padding:11px 12px;text-align:left;background:#fff}
+.cond[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.cond .grow{flex:1;display:grid;gap:2px}
+.cond .tick{width:22px;height:22px;border-radius:50%;border:1.5px solid #cfd7e4;display:grid;place-items:center;color:transparent;flex:none}
+.cond .tick svg{width:14px;height:14px}
+.cond[aria-pressed="true"] .tick{border-color:var(--accent);background:var(--accent);color:#fff}
+.tagline{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11.5px;font-weight:650;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:#fff}
+.tag.rec{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.b1.cta{height:56px;font-size:16.5px;box-shadow:0 10px 24px #0a5aff3d}
+.b1.cta.glow{animation:ctapulse 1.5s ease-in-out 2}
+@keyframes ctapulse{0%,100%{box-shadow:0 10px 24px #0a5aff3d}50%{box-shadow:0 12px 32px #0a5aff80}}
+.itin{display:grid;gap:0}
+.istep{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.istep:last-child{border-bottom:0}
+.istep .ic{width:30px;height:30px;border-radius:9px;background:#f5f8fc;border:1px solid var(--line);display:grid;place-items:center;color:var(--accent);flex:none}
+.istep .ic svg{width:17px;height:17px}
+.istep .when{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;flex:none;min-width:46px}
+.istep.head .when{color:var(--ink-2);font-weight:700}
+.istep .grow{flex:1;min-width:0;display:grid;gap:1px}
+.istep.dest .ic{background:var(--accent);border-color:var(--accent);color:#fff}
+.coupon-sm{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:3px 8px;font-size:11.5px;font-weight:700;flex:none}
+.coupon-sm svg{width:13px;height:13px}
 </style>
 </head>
 <body>
@@ -184,6 +217,8 @@ dialog.full article{padding:0;gap:0;max-height:100dvh;overflow:hidden}
 <symbol id="i-turn" viewBox="0 0 24 24"><path d="M5 20v-6a5 5 0 0 1 5-5h7m0 0-4-4m4 4-4 4"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 <symbol id="i-robot" viewBox="0 0 24 24"><path d="M12 3v3M8 9h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm-4 5H2m20 0h-2"/><circle cx="9.5" cy="14" r="1"/><circle cx="14.5" cy="14" r="1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 </svg>
 <div class="app" id="app">
 <main id="screen"></main>
@@ -255,12 +290,47 @@ const routes = {
 };
 
 
+/* ---------------------------------------------------------------- Profil, Login & Roboter */
+const PROFILE_OPTS=[
+  {id:"schwerbehindert", label:"Schwerbehindert", note:"Barrierefreie Wege, kurze Distanzen."},
+  {id:"gehbehindert", label:"Gehbehindert", note:"Ohne Treppen, möglichst kurze Wege."},
+  {id:"kind", label:"Mit Kind unterwegs", note:"Ruhigere Wege und mehr Zeit."},
+  {id:"alter", label:"Älter", note:"Mehr Zeit, Sitzplätze, Begleitung."}
+];
+const ROBOTS={
+  guide:{name:"Begleitroboter", carries:false, line:"Begleitet dich Schritt für Schritt zum Gate und zeigt den Weg.",
+    users:["Für alle Gäste","Ohne Gepäck","Empfohlen: ältere Gäste, unsicher im Terminal","Bis 3 Begleitpersonen"]},
+  porter:{name:"Gepäckroboter", carries:true, line:"Begleitet dich und trägt zusätzlich dein Gepäck bis ans Gate.",
+    users:["Gäste mit Gepäck","Trägt bis zu 2 Gepäckstücke","Empfohlen: gehbehindert, schwerbehindert, mit Kind"]}
+};
+function readProfile(){
+  try{
+    const raw=localStorage.getItem("gate2gate-profile");
+    if(raw){
+      const p=JSON.parse(raw);
+      return {name:String((p&&p.name)||""), conditions:Array.isArray(p&&p.conditions)?p.conditions.filter(c=>PROFILE_OPTS.some(o=>o.id===c)):[]};
+    }
+  }catch{ /* Privater Modus */ }
+  return {name:"",conditions:[]};
+}
+function saveProfile(){ try{ localStorage.setItem("gate2gate-profile", JSON.stringify(state.profile)); }catch{ /* nur Sitzung */ } }
+function hasProfile(){ return Boolean(state.profile.name || state.profile.conditions.length); }
+function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("gehbehindert")||c.includes("schwerbehindert"); }
+function recommendRobot(){ return state.profile.conditions.length ? "porter" : "guide"; }
+function escAttr(value){ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
+function initials(name){
+  const parts=String(name||"").trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return "";
+  return (parts[0][0]+(parts[1]?parts[1][0]:"")).toUpperCase();
+}
 const state={
   tab:"map", gate:null, flights:readFlights(), pending:false, pendingFlight:null,
-  mode:"fast", stops:[], active:false, arrived:false, robot:false,
+  mode:"fast", stops:[], active:false, arrived:false, robot:null,
   filter:null, discover:"coffee", crowd:"all", sort:"near", term:"", stopTab:"typical",
-  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false
+  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false,
+  profile:readProfile(), scannedAt:0
 };
+if(needsBarrierFree()) state.mode="stepFree";
 let sheetTimer=null;
 function readFlights(){
   try{
@@ -284,6 +354,12 @@ const screen=document.querySelector("#screen");
 const tabs=document.querySelector("#tabs");
 const overlay=document.querySelector("#overlay");
 const icon=(name,cls="")=>'<svg class="i '+cls+'" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';
+function accountButton(){
+  const on=hasProfile();
+  const nickname=String(state.profile.name||"").trim().split(/\s+/)[0];
+  return '<button class="account'+(on?" on":"")+'" type="button" data-action="login" aria-label="Anmelden und Angaben zu Mobilität hinterlegen">'+
+    '<span class="av">'+(on&&initials(state.profile.name)?initials(state.profile.name):icon("user"))+'</span>'+(on?(nickname||"Profil"):"Anmelden")+'</button>';
+}
 const sheetHeightPct=d=>d==="peek"?18:d==="full"?82:45;
 function applySheet(){
   const app=document.getElementById("app");
@@ -365,7 +441,7 @@ function addStop(place){
 function removeStop(id){ state.stops=state.stops.filter(place=>place.id!==id); }
 function selectGate(gate,suggest=false){
   state.tab="map";
-  if(state.gate!==gate){ state.stops=[]; state.robot=false; state.hintGate=null; state.sheet="mid"; }
+  if(state.gate!==gate){ state.stops=[]; state.robot=null; state.hintGate=null; state.sheet="mid"; }
   state.gate=gate;
   const candidate=suggest ? (demoFlights.find(f=>f.gate===gate && !state.flights.some(x=>x.no===f.no)) ?? null) : null;
   state.pendingFlight=candidate;
@@ -568,6 +644,7 @@ function mapScreen(){
     '<div class="mapbox">'+
       '<div class="mapview" style="transform:translate('+V.tx+'px,'+V.ty+'px) scale('+V.k+')">'+mapSvg()+'</div>'+
       '<div class="float top">'+
+        '<div class="topbar"><span class="brand"><img src="'+logo+'" alt="">Gate2Gate</span>'+accountButton()+'</div>'+
         '<form class="searchbar" id="search"><label>'+icon("search")+'<input name="query" placeholder="Gate, Flug oder Ort" aria-label="Suchen" autocomplete="off"></label>'+
         '<button class="scan" type="button" data-action="scan">'+icon("scan")+'Scan</button></form>'+
         '<div class="pillbar">'+mainPills()+'</div>'+
@@ -613,21 +690,85 @@ function sheetBody(){
   }
   const flight=gateFlight();
   const stopSummary=state.stops.length? state.stops.map(place=>place.label).join(" · ") : "WC und Essen & Trinken in Reichweite";
+  const glow=Date.now()-state.scannedAt<3200;
   return '<div class="stack">'+
     '<div class="rowl"><div class="grow"><div class="t">Weg zu Gate '+state.gate+'</div>'+(flight?numsLine():'<div class="t2">Ohne Anschlussflug — nur der Weg zum Gate</div>')+'</div><b class="num">'+walkingMinutes()+' Min.</b></div>'+
+    (needsBarrierFree()?'<div class="notice">Barrierefreier Weg vorgeschlagen — passt zu deinem Profil.</div>':"")+
     '<div class="seg"><button type="button" aria-pressed="'+(state.mode==="fast")+'" data-action="fast">Schnell<small>'+minutesFor("fast")+' Min.</small></button>'+
     '<button type="button" aria-pressed="'+(state.mode==="stepFree")+'" data-action="stepFree">Barrierefrei<small>'+minutesFor("stepFree")+' Min.</small></button>'+
     '<button type="button" aria-pressed="'+(state.mode==="quiet")+'" data-action="quiet">Ruhiger<small>'+minutesFor("quiet")+' Min.</small></button></div>'+
+    itineraryBlock()+
     '<div class="line-row"><span class="iconbox">'+icon("pin")+'</span><div class="grow"><div class="t">Zwischenstopps'+(state.stops.length?" ("+state.stops.length+")":"")+'</div>'+
       '<div class="t2">'+stopSummary+'</div></div><button class="b2" type="button" data-action="stops-open">'+(state.stops.length?"Ändern":"Hinzufügen")+'</button></div>'+
-    '<div class="b1" data-action="start" role="button">Route starten</div>'+
+    couponSection()+
+    (glow?'<div class="notice">Bordkarte gescannt — plane jetzt deine Strecke oder nimm einen Roboter mit.</div>':"")+
+    '<div class="b1 cta'+(glow?" glow":"")+'" data-action="start" role="button">'+icon("walk")+'Strecke planen</div>'+
     '<div class="rowl" style="justify-content:space-between"><button class="b3" type="button" data-action="camera">'+icon("camera")+'Kamera-Ansicht</button>'+
-    '<button class="b3" type="button" data-action="robot">'+icon("robot")+(state.robot?"Roboterstatus":"Roboter rufen")+'</button></div></div>';
+    '<button class="b3" type="button" data-action="robot">'+icon("robot")+(state.robot?"Roboter unterwegs":"Roboter rufen")+'</button></div></div>';
+}
+/* ---------------------------------------------------------------- Zeitplan, Coupons & Kategorien */
+function parseHM(value){ const [h,m]=String(value??"0:0").split(":").map(Number); return (h||0)*60+(m||0); }
+function fmtHM(minutes){ const v=((Math.round(minutes)%1440)+1440)%1440; return String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0"); }
+function stopPlan(){
+  const flight=gateFlight();
+  if(!flight || !state.gate) return [];
+  const t0=parseHM(flight.boarding)-TRANSFER_MINUTES, walk=minutesFor(state.mode), stops=state.stops;
+  let cum=0;
+  return stops.map(place=>{
+    cum+=Math.round(walk/(stops.length+1))+place.minutes;
+    return {place, at:t0+cum};
+  });
+}
+function stepRow(symbol,when,title,sub,extra,cls){
+  return '<div class="istep'+(cls?" "+cls:"")+'"><span class="ic">'+icon(symbol)+'</span><span class="when">'+when+'</span>'+
+    '<span class="grow"><span class="t">'+title+'</span>'+(sub?'<span class="t2">'+sub+'</span>':"")+'</span>'+(extra||"")+'</div>';
+}
+function itineraryBlock(){
+  const flight=gateFlight();
+  if(!flight || !state.gate) return "";
+  const t0=parseHM(flight.boarding)-TRANSFER_MINUTES;
+  const rows=[stepRow("flag",fmtHM(t0),"Umstieg starten",flight.no+" · "+flight.from,"","head")];
+  stopPlan().forEach(entry=>{
+    rows.push(stepRow(entry.place.type,fmtHM(entry.at),entry.place.label,"+"+entry.place.minutes+" Min. Umweg",
+      entry.place.coupon?'<span class="coupon-sm">'+icon("ticket")+'10 %</span>':""));
+  });
+  rows.push(stepRow("pin",fmtHM(t0+walkingMinutes()),"Ankunft Gate "+state.gate,"Boarding "+flight.boarding,"","dest"));
+  return '<div class="stack"><div class="sect">Zeitplan</div><div class="itin">'+rows.join("")+'</div></div>';
+}
+function couponSection(){
+  const chosen=state.stops.filter(place=>place.coupon);
+  const near=points.filter(place=>place.coupon && !state.stops.some(s=>s.id===place.id))
+    .map(place=>({place,dist:routeDistance(place)})).filter(entry=>Number.isFinite(entry.dist))
+    .sort((a,b)=>a.dist-b.dist).slice(0,2).map(entry=>entry.place);
+  const all=chosen.concat(near);
+  if(!all.length) return "";
+  return '<div class="stack"><div class="sect">Coupons auf dem Weg</div>'+
+    all.map(place=>{
+      const isStop=state.stops.some(s=>s.id===place.id);
+      return '<div class="rowl"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+place.coupon+' · 10 %</div>'+
+        '<div class="t2">'+place.label+(isStop?" · als Stopp gewählt":" · am Weg")+'</div></div>'+
+        (isStop?"":'<button class="b2" type="button" data-action="stop-'+place.id+'">+ Stopp</button>')+'</div>';
+    }).join("")+'</div>';
+}
+function catSection(){
+  if(!state.filter) return "";
+  const list=points.filter(place=>place.type===state.filter);
+  return '<div class="stack"><div class="rowl"><div class="sect grow">'+TYPE_LABEL[state.filter]+' · '+list.length+' Orte</div>'+
+    '<button class="b3" type="button" data-action="filter-'+state.filter+'">Karte leeren</button></div>'+
+    '<div class="list">'+list.map(listRow).join("")+'</div></div>';
+}
+function robotCard(id){
+  const robot=ROBOTS[id];
+  const recommended=hasProfile() && recommendRobot()===id;
+  return '<div class="card"><div class="rowl"><span class="iconbox">'+icon("robot")+'</span><div class="grow"><div class="t">'+robot.name+'</div>'+
+    '<div class="t2">'+robot.line+'</div></div>'+(recommended?'<span class="tag rec">Empfohlen</span>':"")+'</div>'+
+    '<div class="t2">Wer ihn nutzen kann</div><div class="tagline">'+robot.users.map((u,i)=>'<span class="tag'+((recommended&&i===2)?" rec":"")+'">'+u+'</span>').join("")+'</div>'+
+    '<button class="b2" type="button" data-action="call-'+id+'" style="width:100%">'+robot.name+' rufen</button></div>';
 }
 function sheetView(){
   return '<section class="sheet" data-detent="'+state.sheet+'">'+
     '<div class="handle" data-action="sheet-cycle" aria-label="Karte vergrößern oder verkleinern"><i></i></div>'+
-    '<div class="body">'+sheetBody()+'</div></section>';
+    '<div class="body">'+catSection()+sheetBody()+'</div></section>';
 }
 
 /* ---------------------------------------------------------------- Seiten */
@@ -646,7 +787,7 @@ function tripScreen(){
     (list.length?
       '<div class="stack">'+list.map(flightCard).join("")+'</div>'+
       '<section class="card" style="margin-top:12px"><div class="rowl"><img src="'+logo+'" alt="" style="width:52px">'+
-      '<div class="grow"><div class="t">Gepäckroboter</div><div class="t2">Begleitet dich zum Gate und trägt dein Gepäck.</div></div>'+
+      '<div class="grow"><div class="t">Roboter zum Gate</div><div class="t2">Begleitroboter oder Gepäckroboter — je nach Bedarf.</div></div>'+
       '<button class="b2" type="button" data-action="trip-robot">Rufen</button></div></section>'+
       (list.length<MAX_FLIGHTS?
         '<section class="card" style="margin-top:12px"><div><div class="t">Weiteren Flug hinzufügen</div>'+
@@ -748,11 +889,22 @@ function dialogContent(){
       return ["Flug hinzufügen",'<form id="manual-form" class="stack"><label class="field">Flugnummer<input name="flight" placeholder="LH 2055" required></label>'+
         '<div class="t2">Demo-Flüge: '+names+'</div><p id="manual-error" class="notice err" role="status" hidden>Diesen Flug kennt die Demo nicht. Probier: '+names+'.</p>'+
         '<button class="b1" type="submit">Flug speichern</button></form>']; }
-    case "robot": return state.robot?
-      ["Roboter unterwegs",'<img class="robot" src="'+logo+'" alt="">'+kv("clock","In ca. 4 Min. am Info-Schalter B")+kv("pin","Treffpunkt: Info-Schalter B")+kv("flag","Ziel: Gate "+(state.gate??"B12"))+
-        '<div class="b1" data-action="meet" role="button">Treffpunkt anzeigen</div><button class="b3" type="button" data-action="cancel-robot" style="width:100%">Abruf stornieren</button>']:
-      ["Gepäckroboter rufen",'<img class="robot" src="'+logo+'" alt="">'+kv("clock","In ca. 4 Min. am Treffpunkt")+kv("pin","Treffpunkt: Info-Schalter B")+kv("flag","Ziel: Gate "+(state.gate??"B12"))+
-        '<div class="b1" data-action="call" role="button">Jetzt rufen</div><button class="b3" type="button" data-action="close" style="width:100%">Abbrechen</button>'];
+    case "robot": {
+      const gate=state.gate??"B12";
+      if(state.robot){
+        const pick=ROBOTS[state.robot];
+        return [pick.name+" unterwegs",'<img class="robot" src="'+logo+'" alt="">'+
+          kv("clock","In ca. 4 Min. am Info-Schalter B")+kv("pin","Treffpunkt: Info-Schalter B")+kv("flag","Ziel: Gate "+gate)+
+          '<div class="notice">'+(pick.carries?"Trägt dein Gepäck bis ans Gate.":"Begleitet dich und zeigt den Weg.")+'</div>'+
+          '<div class="b1" data-action="meet" role="button">Treffpunkt anzeigen</div>'+
+          '<button class="b3" type="button" data-action="cancel-robot" style="width:100%">Abruf stornieren</button>'];
+      }
+      return ["Roboter zum Gate rufen",
+        '<div class="t2">Nach dem Bordkarten-Scan kannst du einen Roboter mitnehmen. Wähle, was zu dir passt — beide sind für den Weg zu Gate '+gate+' gedacht.</div>'+
+        (hasProfile()?"":'<div class="notice">Tipp: Hinterlege oben rechts dein Profil (z. B. gehbehindert) — dann empfehlen wir den passenden Roboter.</div>')+
+        robotCard("guide")+robotCard("porter")+
+        '<button class="b3" type="button" data-action="close" style="width:100%">Ohne Roboter weiter</button>'];
+    }
     case "place": {
       const p=state.item;
       return [p.label,
@@ -764,6 +916,17 @@ function dialogContent(){
     }
     case "coupon": return ["10 % Coupon",'<p class="t">'+state.item.label+'</p><div class="strip"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+state.item.coupon+'</div><div class="t2">Beispielcode für den Pitch</div></div></div>'+
       '<button class="b2" type="button" data-action="show-'+state.item.id+'" style="width:100%">Auf Karte zeigen</button>'];
+    case "login": {
+      return ["Anmelden & Profil",
+        '<p class="t2">Melde dich an und hinterlege, was wir für deinen Weg wissen sollen. In dieser Demo bleibt alles lokal im Browser gespeichert.</p>'+
+        '<form id="profile-form" class="stack">'+
+          '<label class="field">Name<input name="name" value="'+escAttr(state.profile.name)+'" placeholder="Dein Name" autocomplete="name"></label>'+
+          '<div class="sect">Auf mich trifft zu</div>'+
+          '<div class="condgrid">'+PROFILE_OPTS.map(o=>'<button class="cond" type="button" aria-pressed="'+(state.profile.conditions.includes(o.id))+'" data-action="cond-'+o.id+'"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">'+o.label+'</span><span class="t2">'+o.note+'</span></span></button>').join("")+'</div>'+
+          '<button class="b1" type="submit">Speichern</button>'+
+        '</form>'+
+        (hasProfile()?'<button class="b3" type="button" data-action="logout" style="width:100%">Abmelden</button>':"")];
+    }
   }
 }
 function render(){
@@ -800,6 +963,8 @@ document.addEventListener("click",event=>{
   else if(category==="stop") addStop(points.find(place=>place.id===value));
   else if(category==="unstop") removeStop(value);
   else if(category==="stoptab"){ state.stopTab=value; state.dialog="stops"; }
+  else if(category==="cond"){ const list=state.profile.conditions; const at=list.indexOf(value); if(at>=0) list.splice(at,1); else list.push(value); control.setAttribute("aria-pressed",String(at<0)); return; }
+  else if(category==="call"){ state.robot=value; state.sheet="mid"; }
   else if(["open","show","coupon"].includes(category)){
     state.item=points.find(place=>place.id===value);
     if(!state.item) return;
@@ -810,9 +975,9 @@ document.addEventListener("click",event=>{
       case "cats-open": state.dialog="cats"; break;
       case "stops-open": state.dialog="stops"; break;
       case "timehint-open": if(state.gate){ state.dialog="timehint"; } break;
-      case "scan": case "scan-result": case "manual": case "robot": case "camera": state.dialog=action; break;
-      case "confirm": addFlightByNo(state.pendingFlight?state.pendingFlight.no:demoFlights[0].no); break;
-      case "save-scan": addNextFlight(); break;
+      case "scan": case "scan-result": case "manual": case "robot": case "camera": case "login": state.dialog=action; break;
+      case "confirm": addFlightByNo(state.pendingFlight?state.pendingFlight.no:demoFlights[0].no); state.scannedAt=Date.now(); break;
+      case "save-scan": addNextFlight(); state.scannedAt=Date.now(); break;
       case "just-gate": state.pending=false; state.pendingFlight=null; maybeTimeHint(); break;
       case "fast": case "quiet": case "stepFree": state.mode=action; break;
       case "add-place": addStop(state.item); state.dialog=null; break;
@@ -821,13 +986,13 @@ document.addEventListener("click",event=>{
       case "arrive": {
         const flight=state.flights.find(f=>f.gate===state.gate);
         if(flight) removeFlight(flight.no);
-        state.active=false; state.arrived=true; state.robot=false;
+        state.active=false; state.arrived=true; state.robot=null;
         state.arrivedNote=flight ? flight.no+" ist aus der Reise entfernt (Ankunft am Ziel)." : "Route abgeschlossen.";
         break;
       }
       case "clear-route": state.gate=null; state.stops=[]; state.arrived=false; state.pending=false; state.pendingFlight=null; state.hintGate=null; state.sheet="peek"; break;
-      case "call": state.robot=true; break;
-      case "cancel-robot": state.robot=false; state.dialog=null; break;
+      case "logout": state.profile={name:"",conditions:[]}; saveProfile(); state.robot=null; state.dialog=null; break;
+      case "cancel-robot": state.robot=null; state.dialog=null; break;
       case "meet": state.tab="map"; state.notice="Treffpunkt: Info-Schalter B, neben Gate B4."; state.dialog=null; break;
       case "close": state.dialog=null; break;
       case "toast-close": state.toast=null; break;
@@ -853,6 +1018,16 @@ document.addEventListener("change",event=>{
 });
 document.addEventListener("submit",event=>{
   event.preventDefault();
+  if(event.target.id==="profile-form"){
+    const data=new FormData(event.target);
+    state.profile.name=String(data.get("name")??"").trim();
+    saveProfile();
+    if(needsBarrierFree()) state.mode="stepFree";
+    state.dialog=null;
+    state.notice=state.profile.name?("Profil gespeichert — willkommen, "+state.profile.name.split(/\s+/)[0]+"."):"Profil gespeichert.";
+    render();
+    return;
+  }
   const data=new FormData(event.target);
   const raw=String(data.get(event.target.id==="search"?"query":"flight")).trim();
   const value=raw.toUpperCase().replace(/\s+/g,"");

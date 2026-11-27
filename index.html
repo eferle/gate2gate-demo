@@ -215,6 +215,15 @@ dialog.full article{padding:0;gap:0;max-height:100dvh;overflow:hidden}
 .navlane svg{width:min(60%,240px)}
 .navfoot{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 15px;display:flex;align-items:center;gap:11px;box-shadow:0 8px 24px #0b173a1a}
 .navfoot .grow{flex:1;min-width:0;display:grid;gap:2px}
+.onboard{height:100dvh;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));gap:12px;
+  background:radial-gradient(120% 60% at 50% 0%,#e7effd 0%,#f6f8fb 60%)}
+.onboard .ob-top{display:flex;justify-content:center}
+.onboard .ob-hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
+.onboard .wave{font-size:44px;line-height:1}
+.onboard .ob-hero h1{font-size:34px;font-weight:800;letter-spacing:-.03em}
+.onboard .ob-hero .t2{max-width:300px;font-size:15px;color:var(--ink-2)}
+.onboard .ob-actions{display:grid;gap:9px}
+.onboard .b3.alone{color:var(--muted);font-weight:600;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -511,14 +520,15 @@ function addNextFlight(){
 function removeFlight(no){ state.flights=state.flights.filter(f=>f.no!==no); saveFlights(); }
 /* ---------------------------------------------------------------- Karte verschieben/zoomen */
 const V={k:1,tx:0,ty:0};
-const MIN_K=1,MAX_K=4;
+const MIN_K=0.4,MAX_K=4;
 function clampView(){
   const box=document.querySelector(".mapbox");
   if(!box) return;
   const w=box.clientWidth, h=box.clientHeight;
   V.k=Math.min(MAX_K,Math.max(MIN_K,V.k));
-  V.tx=Math.min(0,Math.max(w*(1-V.k),V.tx));
-  V.ty=Math.min(0,Math.max(h*(1-V.k),V.ty));
+  const cw=w*V.k, ch=h*V.k;
+  V.tx = cw<=w ? (w-cw)/2 : Math.min(0,Math.max(w-cw,V.tx));
+  V.ty = ch<=h ? (h-ch)/2 : Math.min(0,Math.max(h-ch,V.ty));
 }
 function applyView(){
   const el=document.querySelector(".mapview");
@@ -899,6 +909,18 @@ function stopRow(place){
     (place.coupon?'<span class="coupon-sm">'+icon("ticket")+'10 % Coupon</span>':"")+'</div>'+
     '<button class="b3" type="button" data-action="unstop-'+place.id+'">Entfernen</button></div>';
 }
+function welcomeView(){
+  return '<div class="onboard">'+
+    '<div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Gate2Gate</span></div>'+
+    '<div class="ob-hero"><div class="wave">👋</div><h1>Hey</h1>'+
+      '<p class="t2">Deine Reise beginnt zu Hause. Möchtest du deinen Umstieg in Ruhe vorplanen — oder bist du schon am Flughafen?</p></div>'+
+    '<div class="ob-actions">'+
+      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise vorher planen</div>'+
+      '<button class="b2" type="button" data-action="welcome-here" style="width:100%">'+icon("map")+'Ich bin schon am Flughafen</button>'+
+      '<button class="b3" type="button" data-action="locate" style="width:100%">Standort prüfen</button>'+
+      '<button class="b3 alone" type="button" data-action="welcome-later">Ich möchte die App alleine entdecken</button>'+
+    '</div></div>';
+}
 function cameraView(){
   const gate=state.gate??"B12";
   const steps=navSteps();
@@ -1025,6 +1047,7 @@ function dialogContent(){
           '<div class="condgrid">'+PROFILE_OPTS.map(o=>'<button class="cond" type="button" aria-pressed="'+(state.profile.conditions.includes(o.id))+'" data-action="cond-'+o.id+'"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">'+o.label+'</span><span class="t2">'+o.note+'</span></span></button>').join("")+'</div>'+
           '<button class="b1" type="submit">Speichern</button>'+
         '</form>'+
+        '<button class="b3" type="button" data-action="welcome-open" style="width:100%">Reisebegleiter erneut zeigen</button>'+
         (hasProfile()?'<button class="b3" type="button" data-action="logout" style="width:100%">Abmelden</button>':"")];
     }
   }
@@ -1033,10 +1056,11 @@ function render(){
   screen.innerHTML={map:mapScreen,trip:tripScreen,discover:discoverScreen}[state.tab]();
   tabs.innerHTML=[["map","Karte","map"],["trip","Reise","plane"],["discover","Entdecken","compass"]]
     .map(([id,label,symbol])=>'<button type="button" data-action="tab-'+id+'" '+(state.tab===id?'aria-current="page"':'')+'>'+icon(symbol)+label+'</button>').join("");
-  const full=state.dialog==="camera";
+  const full=state.dialog==="camera" || state.dialog==="welcome";
   overlay.classList.toggle("full",full);
   if(state.dialog){
-    if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
+    if(state.dialog==="welcome"){ overlay.innerHTML='<article>'+welcomeView()+'</article>'; }
+    else if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
     else {
       const [title,body]=dialogContent();
       overlay.innerHTML='<article><div class="grab"></div><div class="rowl"><h2 id="dialog-title" class="grow">'+title+'</h2>'+
@@ -1086,6 +1110,7 @@ document.addEventListener("click",event=>{
       case "start": if(robotAvailable() && !state.robot){ state.dialog="robotOffer"; } else { state.active=true; state.sheet="mid"; } break;
       case "start-anyway": state.dialog=null; state.active=true; state.sheet="mid"; break;
       case "target": state.dialog="target"; break;
+      case "welcome-open": state.dialog="welcome"; break;
       case "welcome-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; break;
       case "welcome-here": markOnboarded(); state.tab="map"; state.dialog=null; break;
       case "welcome-later": markOnboarded(); state.dialog=null; break;

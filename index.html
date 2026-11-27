@@ -62,6 +62,8 @@ select.pill{padding:8px 10px}
 .mapwrap{position:relative;flex:1;display:flex;min-height:0;height:calc(100dvh - var(--nav))}
 @media(min-width:640px){.mapwrap{height:calc(100dvh - 32px - var(--nav))}}
 .mapbox{position:absolute;inset:0;background:var(--map);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.mapbox::before{content:"";position:absolute;left:0;right:0;top:0;height:214px;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,#eef1f6f5 0%,#eef1f6db 46%,#eef1f600 100%)}
 .mapview{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
 .mapview svg{width:100%;height:100%;display:block}
 .mapview use{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -76,18 +78,20 @@ select.pill{padding:8px 10px}
 .mapview .gpin.dest text{fill:#fff}
 .float{position:absolute;left:14px;right:14px;z-index:2}
 .float.top{top:14px;display:grid;gap:9px}
-.searchbar{display:flex;gap:8px}
-.searchbar label{flex:1;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);
-  border-radius:13px;padding:0 13px;height:48px;color:var(--muted);box-shadow:0 4px 16px #10182814}
-.searchbar input{width:100%;border:0;background:transparent;height:46px;color:var(--ink)}
-.searchbar .scan{height:48px;padding:0 15px;border-radius:13px;background:var(--accent);color:#fff;font-weight:650;
-  font-size:14px;display:flex;align-items:center;gap:7px;box-shadow:0 4px 16px #0a5aff33}
+.searchbar{display:flex;gap:10px}
+.searchbar label{flex:1;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #dde3ec;
+  border-radius:999px;padding:0 16px;height:52px;color:var(--muted);box-shadow:0 8px 24px #1018282e}
+.searchbar label:focus-within{border-color:var(--accent);box-shadow:0 8px 24px #1018282e,0 0 0 3px #0a5aff22}
+.searchbar input{width:100%;border:0;background:transparent;height:50px;color:var(--ink);font-size:15.5px}
+.searchbar input::placeholder{color:var(--muted)}
+.searchbar .scan{height:52px;padding:0 17px;border-radius:999px;background:var(--accent);color:#fff;font-weight:650;flex:none;
+  font-size:14px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 24px #0a5aff45}
 .pillbar{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .pillbar::-webkit-scrollbar{display:none}
 .tools{position:absolute;right:14px;bottom:min(calc(var(--sheet,45%) + 14px),58%);z-index:2;display:grid;gap:7px;transition:bottom .2s ease}
 .tools button{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--ink-2);
   font-size:17px;font-weight:650;display:grid;place-items:center;box-shadow:0 4px 16px #10182814}
-.toast{position:absolute;left:14px;right:14px;top:132px;z-index:3;display:flex;align-items:center;gap:11px;background:#fff;
+.toast{position:absolute;left:14px;right:14px;top:160px;z-index:3;display:flex;align-items:center;gap:11px;background:#fff;
   border-radius:14px;padding:12px 13px;box-shadow:0 10px 30px #10182826;border:1px solid var(--line);font-size:13.5px}
 .toast .txt strong{display:block;font-size:14.5px;font-weight:650}
 .toast .x{color:var(--muted);width:30px;height:30px;display:grid;place-items:center;margin-left:auto}
@@ -298,10 +302,8 @@ const PROFILE_OPTS=[
   {id:"alter", label:"Älter", note:"Mehr Zeit, Sitzplätze, Begleitung."}
 ];
 const ROBOTS={
-  guide:{name:"Begleitroboter", carries:false, line:"Begleitet dich Schritt für Schritt zum Gate und zeigt den Weg.",
-    users:["Für alle Gäste","Ohne Gepäck","Empfohlen: ältere Gäste, unsicher im Terminal","Bis 3 Begleitpersonen"]},
-  porter:{name:"Gepäckroboter", carries:true, line:"Begleitet dich und trägt zusätzlich dein Gepäck bis ans Gate.",
-    users:["Gäste mit Gepäck","Trägt bis zu 2 Gepäckstücke","Empfohlen: gehbehindert, schwerbehindert, mit Kind"]}
+  guide:{name:"Begleitroboter", capacity:4, line:"Mit Bildschirm — begleitet dich zum Gate."},
+  porter:{name:"Gepäckroboter", capacity:6, line:"Begleitet dich und trägt dein Gepäck."}
 };
 function readProfile(){
   try{
@@ -315,8 +317,9 @@ function readProfile(){
 }
 function saveProfile(){ try{ localStorage.setItem("gate2gate-profile", JSON.stringify(state.profile)); }catch{ /* nur Sitzung */ } }
 function hasProfile(){ return Boolean(state.profile.name || state.profile.conditions.length); }
+function robotAvailable(){ return state.profile.conditions.length>0; }
 function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("gehbehindert")||c.includes("schwerbehindert"); }
-function recommendRobot(){ return state.profile.conditions.length ? "porter" : "guide"; }
+function recommendRobot(){ return needsBarrierFree() ? "porter" : "guide"; }
 function escAttr(value){ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
 function initials(name){
   const parts=String(name||"").trim().split(/\s+/).filter(Boolean);
@@ -645,7 +648,7 @@ function mapScreen(){
       '<div class="mapview" style="transform:translate('+V.tx+'px,'+V.ty+'px) scale('+V.k+')">'+mapSvg()+'</div>'+
       '<div class="float top">'+
         '<div class="topbar"><span class="brand"><img src="'+logo+'" alt="">Gate2Gate</span>'+accountButton()+'</div>'+
-        '<form class="searchbar" id="search"><label>'+icon("search")+'<input name="query" placeholder="Gate, Flug oder Ort" aria-label="Suchen" autocomplete="off"></label>'+
+        '<form class="searchbar" role="search" id="search"><label>'+icon("search")+'<input name="query" placeholder="Ort, Gate oder Flug suchen" aria-label="Ort, Gate oder Flug suchen" autocomplete="off"></label>'+
         '<button class="scan" type="button" data-action="scan">'+icon("scan")+'Scan</button></form>'+
         '<div class="pillbar">'+mainPills()+'</div>'+
       '</div>'+
@@ -665,7 +668,7 @@ function sheetBody(){
   const inner="padding:0";
   if(!state.gate){
     return '<div class="list" style="'+inner+'"><div class="rowl"><span class="iconbox">'+icon("plane")+'</span>'+
-      '<div class="grow"><div class="t">Anschluss planen</div><div class="t2">Flug hinzufügen und Weg zum Gate sehen</div></div>'+
+      '<div class="grow"><div class="t">Reise planen</div><div class="t2">Flug hinzufügen und Weg zum Gate sehen</div></div>'+
       '<button class="b3" type="button" data-action="scan">Bordkarte'+icon("chev")+'</button></div></div>';
   }
   if(state.pending && state.pendingFlight){
@@ -700,11 +703,10 @@ function sheetBody(){
     itineraryBlock()+
     '<div class="line-row"><span class="iconbox">'+icon("pin")+'</span><div class="grow"><div class="t">Zwischenstopps'+(state.stops.length?" ("+state.stops.length+")":"")+'</div>'+
       '<div class="t2">'+stopSummary+'</div></div><button class="b2" type="button" data-action="stops-open">'+(state.stops.length?"Ändern":"Hinzufügen")+'</button></div>'+
-    couponSection()+
-    (glow?'<div class="notice">Bordkarte gescannt — plane jetzt deine Strecke oder nimm einen Roboter mit.</div>':"")+
+    (glow?'<div class="notice">Bordkarte gescannt — plane jetzt deine Strecke.</div>':"")+
     '<div class="b1 cta'+(glow?" glow":"")+'" data-action="start" role="button">'+icon("walk")+'Strecke planen</div>'+
     '<div class="rowl" style="justify-content:space-between"><button class="b3" type="button" data-action="camera">'+icon("camera")+'Kamera-Ansicht</button>'+
-    '<button class="b3" type="button" data-action="robot">'+icon("robot")+(state.robot?"Roboter unterwegs":"Roboter rufen")+'</button></div></div>';
+    (robotAvailable()?'<button class="b3" type="button" data-action="robot">'+icon("robot")+(state.robot?"Roboter unterwegs":"Roboter rufen")+'</button>':"")+'</div></div>';
 }
 /* ---------------------------------------------------------------- Zeitplan, Coupons & Kategorien */
 function parseHM(value){ const [h,m]=String(value??"0:0").split(":").map(Number); return (h||0)*60+(m||0); }
@@ -735,21 +737,6 @@ function itineraryBlock(){
   rows.push(stepRow("pin",fmtHM(t0+walkingMinutes()),"Ankunft Gate "+state.gate,"Boarding "+flight.boarding,"","dest"));
   return '<div class="stack"><div class="sect">Zeitplan</div><div class="itin">'+rows.join("")+'</div></div>';
 }
-function couponSection(){
-  const chosen=state.stops.filter(place=>place.coupon);
-  const near=points.filter(place=>place.coupon && !state.stops.some(s=>s.id===place.id))
-    .map(place=>({place,dist:routeDistance(place)})).filter(entry=>Number.isFinite(entry.dist))
-    .sort((a,b)=>a.dist-b.dist).slice(0,2).map(entry=>entry.place);
-  const all=chosen.concat(near);
-  if(!all.length) return "";
-  return '<div class="stack"><div class="sect">Coupons auf dem Weg</div>'+
-    all.map(place=>{
-      const isStop=state.stops.some(s=>s.id===place.id);
-      return '<div class="rowl"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+place.coupon+' · 10 %</div>'+
-        '<div class="t2">'+place.label+(isStop?" · als Stopp gewählt":" · am Weg")+'</div></div>'+
-        (isStop?"":'<button class="b2" type="button" data-action="stop-'+place.id+'">+ Stopp</button>')+'</div>';
-    }).join("")+'</div>';
-}
 function catSection(){
   if(!state.filter) return "";
   const list=points.filter(place=>place.type===state.filter);
@@ -759,11 +746,10 @@ function catSection(){
 }
 function robotCard(id){
   const robot=ROBOTS[id];
-  const recommended=hasProfile() && recommendRobot()===id;
+  const recommended=robotAvailable() && recommendRobot()===id;
   return '<div class="card"><div class="rowl"><span class="iconbox">'+icon("robot")+'</span><div class="grow"><div class="t">'+robot.name+'</div>'+
     '<div class="t2">'+robot.line+'</div></div>'+(recommended?'<span class="tag rec">Empfohlen</span>':"")+'</div>'+
-    '<div class="t2">Wer ihn nutzen kann</div><div class="tagline">'+robot.users.map((u,i)=>'<span class="tag'+((recommended&&i===2)?" rec":"")+'">'+u+'</span>').join("")+'</div>'+
-    '<button class="b2" type="button" data-action="call-'+id+'" style="width:100%">'+robot.name+' rufen</button></div>';
+    '<button class="b2" type="button" data-action="call-'+id+'" style="width:100%">'+robot.name+' rufen · bis '+robot.capacity+' Gepäckstücke</button></div>';
 }
 function sheetView(){
   return '<section class="sheet" data-detent="'+state.sheet+'">'+
@@ -780,15 +766,24 @@ function flightCard(f){
     '<div class="rowl" style="justify-content:space-between"><button class="b2" type="button" data-action="trip-gate" data-flight="'+f.no+'">Zum Gate</button>'+
     '<button class="b3" type="button" data-action="remove-flight" data-flight="'+f.no+'">Entfernen</button></div></section>';
 }
+function stopsCard(){
+  const stops=state.stops;
+  return '<section class="card" style="margin-top:12px"><div class="rowl"><span class="iconbox">'+icon("pin")+'</span>'+
+    '<div class="grow"><div class="t">Zwischenstopps'+(stops.length?" ("+stops.length+")":"")+'</div>'+
+    '<div class="t2">'+(stops.length?stops.map(s=>s.label).join(" · "):"Noch keine Zwischenstopps geplant.")+'</div></div>'+
+    '<button class="b2" type="button" data-action="stops-open">'+(stops.length?"Ändern":"Hinzufügen")+'</button></div>'+
+    (stops.length?'<div class="stack">'+stops.map(stopRow).join("")+'</div>':"")+'</section>';
+}
 function tripScreen(){
   const list=state.flights;
   return '<div class="page"><div class="wrap">'+head("Reise","Anschlüsse speichern und den Umstieg vorab planen.")+
     (state.notice?'<p class="notice" role="status">'+state.notice+'</p>':"")+
     (list.length?
       '<div class="stack">'+list.map(flightCard).join("")+'</div>'+
-      '<section class="card" style="margin-top:12px"><div class="rowl"><img src="'+logo+'" alt="" style="width:52px">'+
+      (robotAvailable()?'<section class="card" style="margin-top:12px"><div class="rowl"><img src="'+logo+'" alt="" style="width:52px">'+
       '<div class="grow"><div class="t">Roboter zum Gate</div><div class="t2">Begleitroboter oder Gepäckroboter — je nach Bedarf.</div></div>'+
-      '<button class="b2" type="button" data-action="trip-robot">Rufen</button></div></section>'+
+      '<button class="b2" type="button" data-action="trip-robot">Rufen</button></div></section>':"")+
+      stopsCard()+
       (list.length<MAX_FLIGHTS?
         '<section class="card" style="margin-top:12px"><div><div class="t">Weiteren Flug hinzufügen</div>'+
         '<div class="t2">Noch '+(MAX_FLIGHTS-list.length)+' von '+MAX_FLIGHTS+' Plätzen frei — verschwindet automatisch bei Ankunft.</div></div>'+
@@ -797,7 +792,7 @@ function tripScreen(){
         :'<p class="notice" style="margin-top:12px">Mehr als '+MAX_FLIGHTS+' Anschlüsse passen in diese Demo nicht.</p>')
       :
       '<section class="card"><div class="t">Dein nächster Anschluss</div>'+
-      '<div class="t2">Füge deinen Anschlussflug hinzu, um Gate, Boardingzeit und Route zusammen zu sehen. Gespeicherte Anschlüsse verschwinden automatisch, sobald du am Gate ankommst.</div>'+
+      '<div class="t2">Füge deinen Anschluss hinzu — Gate, Boardingzeit und Route auf einen Blick.</div>'+
       '<div class="b1" data-action="scan" role="button">'+icon("scan")+'Bordkarte scannen</div>'+
       '<button class="b3" type="button" data-action="manual">Flug manuell hinzufügen</button></section>')+
   '</div></div>';
@@ -895,13 +890,12 @@ function dialogContent(){
         const pick=ROBOTS[state.robot];
         return [pick.name+" unterwegs",'<img class="robot" src="'+logo+'" alt="">'+
           kv("clock","In ca. 4 Min. am Info-Schalter B")+kv("pin","Treffpunkt: Info-Schalter B")+kv("flag","Ziel: Gate "+gate)+
-          '<div class="notice">'+(pick.carries?"Trägt dein Gepäck bis ans Gate.":"Begleitet dich und zeigt den Weg.")+'</div>'+
+          '<div class="notice">Begleitet dich und trägt bis zu '+pick.capacity+' Gepäckstücke zum Gate.</div>'+
           '<div class="b1" data-action="meet" role="button">Treffpunkt anzeigen</div>'+
           '<button class="b3" type="button" data-action="cancel-robot" style="width:100%">Abruf stornieren</button>'];
       }
-      return ["Roboter zum Gate rufen",
-        '<div class="t2">Nach dem Bordkarten-Scan kannst du einen Roboter mitnehmen. Wähle, was zu dir passt — beide sind für den Weg zu Gate '+gate+' gedacht.</div>'+
-        (hasProfile()?"":'<div class="notice">Tipp: Hinterlege oben rechts dein Profil (z. B. gehbehindert) — dann empfehlen wir den passenden Roboter.</div>')+
+      return ["Roboter zum Gate",
+        '<div class="t2">Du brauchst Unterstützung? Hol dir einen unserer Roboter zum Gate '+gate+'.</div>'+
         robotCard("guide")+robotCard("porter")+
         '<button class="b3" type="button" data-action="close" style="width:100%">Ohne Roboter weiter</button>'];
     }

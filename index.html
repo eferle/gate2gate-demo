@@ -143,8 +143,9 @@ dialog::backdrop{background:#0d1a3a45}
 dialog article{display:grid;gap:12px;padding:10px 18px 22px;max-height:86dvh;overflow:auto}
 dialog .grab{width:38px;height:4px;border-radius:99px;background:#e3e8f0;margin:8px auto 2px}
 dialog h2{font-size:19px;font-weight:700;letter-spacing:-.01em}
-dialog.full{inset:0;left:0;transform:none;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;background:#0d1424}
-dialog.full article{padding:0;gap:0;max-height:100dvh;overflow:hidden}
+dialog.full{inset:0;left:0;right:0;margin:0 auto;transform:none;width:100%;max-width:560px;height:100dvh;max-height:100dvh;border-radius:0;background:#0d1424}
+dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden}
+@media(min-width:640px){dialog.full{top:16px;bottom:16px;height:auto;max-height:none;border-radius:26px}}
 .robot{width:104px;justify-self:center}
 .kv{display:flex;align-items:center;gap:11px;font-size:14.5px;color:var(--ink-2)}
 .kv svg{color:var(--muted)}
@@ -215,7 +216,7 @@ dialog.full article{padding:0;gap:0;max-height:100dvh;overflow:hidden}
 .navlane svg{width:min(60%,240px)}
 .navfoot{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 15px;display:flex;align-items:center;gap:11px;box-shadow:0 8px 24px #0b173a1a}
 .navfoot .grow{flex:1;min-width:0;display:grid;gap:2px}
-.onboard{height:100dvh;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));gap:12px;
+.onboard{height:100%;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));gap:12px;
   background:radial-gradient(120% 60% at 50% 0%,#e7effd 0%,#f6f8fb 60%)}
 .onboard .ob-top{display:flex;justify-content:center}
 .onboard .ob-hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
@@ -921,6 +922,17 @@ function welcomeView(){
       '<button class="b3 alone" type="button" data-action="welcome-later">Ich möchte die App alleine entdecken</button>'+
     '</div></div>';
 }
+function targetView(){
+  return '<div class="onboard">'+
+    '<div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Gate2Gate</span></div>'+
+    '<div class="ob-hero"><h1>Reise hinzufügen</h1>'+
+      '<p class="t2">Wie möchtest du deinen Anschluss hinzufügen? Scanne deine Bordkarte oder gib dein Gate ein.</p></div>'+
+    '<div class="ob-actions">'+
+      '<div class="b1" data-action="scan" role="button">'+icon("scan")+'Bordkarte scannen</div>'+
+      '<button class="b2" type="button" data-action="gateinput" style="width:100%">'+icon("pin")+'Gate eingeben</button>'+
+      '<button class="b3 alone" type="button" data-action="close">Abbrechen</button>'+
+    '</div></div>';
+}
 function cameraView(){
   const gate=state.gate??"B12";
   const steps=navSteps();
@@ -1056,10 +1068,11 @@ function render(){
   screen.innerHTML={map:mapScreen,trip:tripScreen,discover:discoverScreen}[state.tab]();
   tabs.innerHTML=[["map","Karte","map"],["trip","Reise","plane"],["discover","Entdecken","compass"]]
     .map(([id,label,symbol])=>'<button type="button" data-action="tab-'+id+'" '+(state.tab===id?'aria-current="page"':'')+'>'+icon(symbol)+label+'</button>').join("");
-  const full=state.dialog==="camera" || state.dialog==="welcome";
+  const full=state.dialog==="camera" || state.dialog==="welcome" || state.dialog==="target";
   overlay.classList.toggle("full",full);
   if(state.dialog){
     if(state.dialog==="welcome"){ overlay.innerHTML='<article>'+welcomeView()+'</article>'; }
+    else if(state.dialog==="target"){ overlay.innerHTML='<article>'+targetView()+'</article>'; }
     else if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
     else {
       const [title,body]=dialogContent();

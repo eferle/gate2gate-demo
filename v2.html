@@ -1015,23 +1015,33 @@ function guideView(){
       )+'</div>';
   }
   if(kind==="stops"){
+    const more=Boolean(state.gStopMore);
+    if(!more){
+      const nearByType=t=>points.filter(p=>p.type===t).map(p=>({p,d:routeDistance(p)})).sort((a,b)=>a.d-b.d).map(x=>x.p)[0]||null;
+      const rec=[nearByType("wc"),nearByType("coffee")].filter(Boolean);
+      return '<div class="onboard">'+head+
+        '<div class="ob-hero"><h1>Unterwegs etwas einlegen?</h1><p class="t2">Zwei Vorschläge auf deinem Weg zu Gate '+gate+' — das nächste WC und der nächste Essensort. Oder such selbst.</p></div>'+
+        act(
+          rec.map(gstopCard).join("")+
+          '<button class="b2" type="button" data-action="guide-more-stops">'+icon("search")+'Mehr suchen</button>'+
+          '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'
+        )+'</div>';
+    }
     const cat=state.gStopCat||"all";
     const pool=stopPool(cat);
     const list=pool.map(p=>({p,d:routeDistance(p)})).filter(x=>Number.isFinite(x.d)).sort((a,b)=>a.d-b.d).map(x=>x.p);
-    const more=Boolean(state.gStopMore);
-    const shown=more?list.slice(0,14):list.slice(0,2);
     const tabs=[["all","Alle"],["wc","WC"],["coffee","Essen & Trinken"],["shop","Shops"]];
     return '<div class="gscreen">'+
       '<div class="gs-head"><div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx)+
         '<div class="gs-title">Unterwegs etwas einlegen?</div>'+
         '<div class="gs-sub">Diese Orte liegen auf deinem Weg zu Gate '+gate+'. Tippe zum Ergänzen — Coupons inklusive.</div>'+
-        (more?'<div class="gtabbar">'+tabs.map(([id,t])=>'<button type="button" aria-pressed="'+(cat===id)+'" data-action="guide-cat" data-val="'+id+'">'+t+'</button>').join("")+'</div>':'')+
+        '<div class="gtabbar">'+tabs.map(([id,t])=>'<button type="button" aria-pressed="'+(cat===id)+'" data-action="guide-cat" data-val="'+id+'">'+t+'</button>').join("")+'</div>'+
       '</div>'+
       '<div class="gs-scroll">'+
-        (shown.length?shown.map(gstopCard).join(""):'<p class="t2" style="text-align:center">Hier ist gerade nichts in Reichweite.</p>')+
+        (list.length?list.slice(0,20).map(gstopCard).join(""):'<p class="t2" style="text-align:center">Hier ist gerade nichts in Reichweite.</p>')+
       '</div>'+
       '<div class="gs-foot">'+
-        (more?'':'<button class="b2" type="button" data-action="guide-more-stops">Mehr suchen</button>')+
+        '<button class="b3 alone" type="button" data-action="guide-less-stops">Weniger anzeigen</button>'+
         '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'+
       '</div></div>';
   }
@@ -1086,6 +1096,7 @@ function handleGuide(action,control){
   if(action==="guide-next"){ if(state.gstep==="needs") saveProfile(); state.gstep=guideNextKey(); return; }
   if(action==="guide-skip-needs"){ state.profile.conditions=[]; saveProfile(); state.gstep=guideNextKey(); return; }
   if(action==="guide-more-stops"){ state.gStopMore=true; state.gStopCat="all"; return; }
+  if(action==="guide-less-stops"){ state.gStopMore=false; return; }
   if(action==="guide-cat"){ state.gStopCat=control.dataset.val; return; }
   if(action==="guide-start"){ state.gstep=null; state.guideStarted=true; state.active=true; state.sheet="mid"; state.dialog="camera"; return; }
   if(action==="guide-exit"){ state.gstep=null; state.guideStarted=true; return; }

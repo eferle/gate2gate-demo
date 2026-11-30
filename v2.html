@@ -245,6 +245,18 @@ dialog.frame article>div.rowl:first-child{position:sticky;top:0;background:#fff;
 .gopt .tick svg{width:14px;height:14px}
 .gnote{background:var(--accent-soft);color:#1d369c;border-radius:12px;padding:10px 12px;font-size:13.5px;text-align:center}
 .gfloat{position:absolute;left:14px;bottom:calc(var(--nav,64px) + 12px);z-index:6;display:inline-flex;align-items:center;gap:8px;background:#0d1424;color:#fff;border:0;border-radius:999px;padding:10px 15px;font:inherit;font-weight:650;font-size:13px;box-shadow:0 10px 24px #0d142433}
+.gscreen{height:100%;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,#e7effd 0%,#f6f8fb 60%)}
+.gscreen .gs-head{padding:max(18px,env(safe-area-inset-top)) 22px 6px;display:flex;flex-direction:column;gap:9px}
+.gscreen .gs-title{font-size:24px;font-weight:800;letter-spacing:-.02em;text-align:center}
+.gscreen .gs-sub{font-size:14px;color:var(--ink-2);text-align:center;max-width:330px;margin:0 auto}
+.gscreen .gs-scroll{flex:1;overflow:auto;padding:4px 18px 10px;display:grid;gap:9px;align-content:start}
+.gscreen .gs-foot{padding:8px 18px max(18px,env(safe-area-inset-bottom));display:grid;gap:9px;background:linear-gradient(#f6f8fb00,#f6f8fb 40%)}
+.gcoupon{color:#1d369c;font-weight:650}
+.gtabbar{display:flex;gap:7px;overflow:auto;padding:2px 0}
+.gtabbar::-webkit-scrollbar{display:none}
+.gtabbar button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2)}
+.gtabbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.gscreen .field{margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -353,10 +365,11 @@ const routes = {
 
 /* ---------------------------------------------------------------- Profil, Login & Roboter */
 const PROFILE_OPTS=[
-  {id:"stepFree", label:"Stufenfrei unterwegs", note:"Aufzüge statt Treppen, kürzere Wege."},
-  {id:"time", label:"Ich brauche mehr Zeit", note:"Gemütliches Tempo, Puffer eingeplant."},
-  {id:"luggage", label:"Viel Gepäck dabei", note:"Ein Roboter kann tragen helfen."},
+  {id:"stepFree", label:"Barrierefrei unterwegs", note:"Stufenfreie Wege: Aufzüge, Rampen, eben."},
   {id:"kids", label:"Mit Kindern unterwegs", note:"Ruhigere Wege, mehr Zeit am Gate."},
+  {id:"alter", label:"Ich bin älter", note:"Mehr Zeit, Sitzplätze, Begleitung."},
+  {id:"luggage", label:"Viel Gepäck dabei", note:"Wir lotsen dich zum nächsten Gepäckwagen."},
+  {id:"time", label:"Ich brauche mehr Zeit", note:"Gemütliches Tempo, Puffer eingeplant."},
   {id:"calm", label:"Ich mag es ruhig", note:"Weniger Trubel auf dem Weg."}
 ];
 const ROBOTS={
@@ -375,7 +388,7 @@ function readProfile(){
 }
 function saveProfile(){ try{ localStorage.setItem("gate2gate-profile", JSON.stringify(state.profile)); }catch{ /* nur Sitzung */ } }
 function hasProfile(){ return Boolean(state.profile.name || state.profile.conditions.length); }
-function robotAvailable(){ return state.profile.conditions.length>0; }
+function robotAvailable(){ const c=state.profile.conditions; return c.includes("stepFree")||c.includes("kids")||c.includes("alter"); }
 function distKm(la1,lo1,la2,lo2){ const R=6371,rad=x=>x*Math.PI/180; const dLa=rad(la2-la1),dLo=rad(lo2-lo1); const a=Math.sin(dLa/2)**2+Math.cos(rad(la1))*Math.cos(rad(la2))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
 function markOnboarded(){ state.onboarded=true; try{ localStorage.setItem("gate2gate-onboarded","1"); }catch{} }
 function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("stepFree"); }
@@ -969,9 +982,17 @@ function gopt(kind,val,iconName,title,sub,meta,on){
     '<span class="gi">'+icon(iconName)+'</span><span class="gt"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':"")+'</span>'+
     (meta?'<span class="gm">'+meta+'</span>':"")+'<span class="tick">'+(on?icon("check"):"")+'</span></button>';
 }
+function gstopCard(p){
+  const on=state.stops.some(s=>s.id===p.id);
+  return '<button class="gopt'+(on?" on":"")+'" type="button" data-action="guide-pick" data-kind="stop" data-val="'+p.id+'">'+
+    '<span class="gi">'+icon(p.type)+'</span><span class="gt"><b>'+p.label+'</b>'+
+      '<small>'+(p.product?(p.product+" · "+p.price.toFixed(2).replace(".",",")+" €"):p.crowd)+'</small>'+
+      (p.coupon?'<small class="gcoupon">🎟 10 % mit '+p.coupon+'</small>':'')+
+    '</span><span class="gm">+'+p.minutes+' Min</span><span class="tick">'+(on?icon("check"):"")+'</span></button>';
+}
 function guideNextKey(){
   if(state.gstep==="route") return "stops";
-  if(state.gstep==="stops") return !hasProfile() ? "needs" : (robotAvailable() ? "robot" : "ready");
+  if(state.gstep==="stops"){ state.gStopMore=false; state.gStopCat="all"; return !hasProfile() ? "needs" : (robotAvailable() ? "robot" : "ready"); }
   if(state.gstep==="needs") return robotAvailable() ? "robot" : "ready";
   if(state.gstep==="robot") return "ready";
   return null;
@@ -994,24 +1015,42 @@ function guideView(){
       )+'</div>';
   }
   if(kind==="stops"){
-    const cands=stopCandidates().slice(0,3);
-    return '<div class="onboard">'+head+
-      '<div class="ob-hero"><h1>Unterwegs etwas einlegen?</h1><p class="t2">Diese Orte liegen auf deinem Weg zu Gate '+gate+'. Tippe zum Ergänzen — oder geh direkt weiter.</p></div>'+
-      act(
-        cands.map(p=>gopt("stop",p.id,p.type,p.label,p.product?(p.product+" · "+p.price.toFixed(2).replace(".",",")+" €"):p.crowd,"+"+p.minutes+" Min",state.stops.some(s=>s.id===p.id))).join("")+
-        '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'
-      )+'</div>';
+    const cat=state.gStopCat||"all";
+    const pool=stopPool(cat);
+    const list=pool.map(p=>({p,d:routeDistance(p)})).filter(x=>Number.isFinite(x.d)).sort((a,b)=>a.d-b.d).map(x=>x.p);
+    const more=Boolean(state.gStopMore);
+    const shown=more?list.slice(0,14):list.slice(0,2);
+    const tabs=[["all","Alle"],["wc","WC"],["coffee","Essen & Trinken"],["shop","Shops"]];
+    return '<div class="gscreen">'+
+      '<div class="gs-head"><div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx)+
+        '<div class="gs-title">Unterwegs etwas einlegen?</div>'+
+        '<div class="gs-sub">Diese Orte liegen auf deinem Weg zu Gate '+gate+'. Tippe zum Ergänzen — Coupons inklusive.</div>'+
+        (more?'<div class="gtabbar">'+tabs.map(([id,t])=>'<button type="button" aria-pressed="'+(cat===id)+'" data-action="guide-cat" data-val="'+id+'">'+t+'</button>').join("")+'</div>':'')+
+      '</div>'+
+      '<div class="gs-scroll">'+
+        (shown.length?shown.map(gstopCard).join(""):'<p class="t2" style="text-align:center">Hier ist gerade nichts in Reichweite.</p>')+
+      '</div>'+
+      '<div class="gs-foot">'+
+        (more?'':'<button class="b2" type="button" data-action="guide-more-stops">Mehr suchen</button>')+
+        '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'+
+      '</div></div>';
   }
   if(kind==="needs"){
     const c=state.profile.conditions;
     const ic={stepFree:"pin",time:"clock",luggage:"cart",kids:"walk",calm:"chill"};
-    return '<div class="onboard">'+head+
-      '<div class="ob-hero"><h1>Damit ich dich gut begleite</h1><p class="t2">Was würde dir den Weg erleichtern? Alles freiwillig — ich passe nur Weg und Roboter an.</p></div>'+
-      act(
+    return '<div class="gscreen">'+
+      '<div class="gs-head"><div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx)+
+        '<div class="gs-title">Damit ich dich gut begleite</div>'+
+        '<div class="gs-sub">Was würde dir den Weg erleichtern? Alles freiwillig — ich passe Weg und Hilfe an.</div>'+
+      '</div>'+
+      '<div class="gs-scroll">'+
+        '<label class="field">Dein Name <span class="t2" style="font-weight:500">(optional)</span><input id="g-name" value="'+escAttr(state.profile.name)+'" placeholder="Wie dürfen wir dich nennen?" autocomplete="name"></label>'+
         PROFILE_OPTS.map(o=>gopt("need",o.id,ic[o.id]||"check",o.label,o.note,"",c.includes(o.id))).join("")+
+      '</div>'+
+      '<div class="gs-foot">'+
         '<button class="b1" type="button" data-action="guide-next">'+(c.length?"Passt so — weiter":"Nichts davon — weiter")+'</button>'+
-        '<button class="b3 alone" type="button" data-action="guide-skip-needs">Lieber ohne Angaben</button>'
-      )+'</div>';
+        '<button class="b3 alone" type="button" data-action="guide-skip-needs">Lieber ohne Angaben</button>'+
+      '</div></div>';
   }
   if(kind==="robot"){
     return '<div class="onboard">'+head+
@@ -1023,12 +1062,14 @@ function guideView(){
       )+'</div>';
   }
   const stops=state.stops.length;
+  const first=String(state.profile.name||"").trim().split(/\s+/)[0];
   return '<div class="onboard">'+head+
-    '<div class="ob-hero"><h1>Alles bereit 🎉</h1><p class="t2">Ziel, Weg und Extras stehen. Ich bringe dich jetzt zum Gate.</p></div>'+
+    '<div class="ob-hero"><h1>Alles bereit'+(first?", "+first:"")+' 🎉</h1><p class="t2">Ziel, Weg und Extras stehen. Ich bringe dich jetzt zum Gate.</p></div>'+
     act(
       kv("pin","Ziel: Gate "+gate)+
       kv("walk",({fast:"Schneller Weg",stepFree:"Barrierefreier Weg",quiet:"Ruhiger Weg"})[state.mode]+" · "+({fast:gm.fast,stepFree:gm.stepFree,quiet:gm.quiet})[state.mode]+" Min")+
       (stops?kv("shop",stops+" Zwischenstopp"+(stops>1?"s":"")):"")+
+      (state.profile.conditions.includes("luggage")?kv("cart","Tipp: Der nächste Gepäckwagen (T1) steht auf deinem Weg."):"")+
       kv("robot",state.robot?ROBOTS[state.robot].name:"Ohne Roboter")+
       '<button class="b1" type="button" data-action="guide-start">'+icon("plane")+'Navigation starten</button>'
     )+'</div>';
@@ -1042,8 +1083,10 @@ function handleGuide(action,control){
     if(kind==="stop"){ const p=points.find(x=>x.id===val); if(p){ state.stops.some(s=>s.id===val) ? removeStop(val) : addStop(p); } return; }
     if(kind==="robot"){ state.robot = val==="none" ? null : val; state.gstep=guideNextKey(); return; }
   }
-  if(action==="guide-next"){ state.gstep=guideNextKey(); return; }
-  if(action==="guide-skip-needs"){ state.gstep=guideNextKey(); return; }
+  if(action==="guide-next"){ if(state.gstep==="needs") saveProfile(); state.gstep=guideNextKey(); return; }
+  if(action==="guide-skip-needs"){ state.profile.conditions=[]; saveProfile(); state.gstep=guideNextKey(); return; }
+  if(action==="guide-more-stops"){ state.gStopMore=true; state.gStopCat="all"; return; }
+  if(action==="guide-cat"){ state.gStopCat=control.dataset.val; return; }
   if(action==="guide-start"){ state.gstep=null; state.guideStarted=true; state.active=true; state.sheet="mid"; state.dialog="camera"; return; }
   if(action==="guide-exit"){ state.gstep=null; state.guideStarted=true; return; }
 }
@@ -1293,6 +1336,9 @@ document.addEventListener("click",event=>{
 document.addEventListener("change",event=>{
   if(event.target.id==="sort"){ state.sort=event.target.value; render(); }
   if(event.target.id==="crowd"){ state.crowd=event.target.value; render(); }
+});
+document.addEventListener("input",event=>{
+  if(event.target.id==="g-name"){ state.profile.name=event.target.value; saveProfile(); }
 });
 document.addEventListener("submit",event=>{
   event.preventDefault();

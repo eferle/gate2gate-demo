@@ -541,6 +541,38 @@ function selectedPath(){
   if(state.gate==="B4") return table.fast;
   return table[state.mode] ?? table.fast;
 }
+function routePathWithStops(){
+  const base=selectedPath();
+  if(!base) return "";
+  if(!state.stops.length) return base;
+  const pts=routePoints(base);
+  const items=state.stops.map(place=>{
+    let best=null;
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1],dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+      const t=len?Math.max(0,Math.min(1,((place.x-a.x)*dx+(place.y-a.y)*dy)/len)):0;
+      const x=a.x+t*dx,y=a.y+t*dy,dist=Math.hypot(place.x-x,place.y-y);
+      if(!best||dist<best.dist) best={seg:i,t,dist};
+    }
+    return {place,seg:best?best.seg:0,t:best?best.t:0};
+  });
+  const bySeg={};
+  items.sort((A,B)=>A.seg-B.seg||A.t-B.t).forEach(it=>{ (bySeg[it.seg]=bySeg[it.seg]||[]).push(it.place); });
+  const out=[];
+  pts.forEach((p,i)=>{ out.push(p); (bySeg[i]||[]).forEach(pl=>out.push({x:pl.x,y:pl.y})); });
+  return "M"+out.map(p=>p.x+" "+p.y).join("L");
+}
+function syncLuggageStop(){
+  const want=state.profile.conditions.includes("luggage");
+  if(want){
+    if(!state.stops.some(s=>s.type==="cart")){
+      const carts=points.filter(p=>p.type==="cart").map(p=>({p,d:routeDistance(p)})).sort((a,b)=>a.d-b.d).map(x=>x.p);
+      if(carts[0]) addStop(carts[0]);
+    }
+  } else if(state.stops.some(s=>s.type==="cart")){
+    state.stops=state.stops.filter(s=>s.type!=="cart");
+  }
+}
 function addFlightByNo(no){
   const flight=demoFlightByNo(no) ?? demoFlights[0];
   state.pending=false; state.pendingFlight=null; state.dialog=null;
@@ -662,11 +694,7 @@ function mapSvg(){
     : points.filter(p=>["wc","coffee"].includes(p.type));
   const extra=state.stops.filter(s=>!base.some(p=>p.id===s.id));
   const allowed=base.concat(extra);
-  const path=state.gate ? selectedPath() : "";
-  const stopLines=state.stops.map(place=>{
-    const near=state.gate ? nearestOnRoute(path,place) : null;
-    return near ? '<path fill="none" stroke="#0a5aff" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round" d="M'+near.x+' '+near.y+'L'+place.x+' '+place.y+'"/>' : "";
-  }).join("");
+  const path=state.gate ? routePathWithStops() : "";
   const pins=allowed.map(place=>{
     const stop=state.stops.some(entry=>entry.id===place.id);
     return '<g class="mpin'+(stop?" stop":"")+'" data-action="open-'+place.id+'" transform="translate('+place.x+' '+place.y+')" role="button" aria-label="'+place.label+'">'+
@@ -700,7 +728,6 @@ function mapSvg(){
       '<text x="524" y="780">Ankunft · Gepäck</text>'+
     '</g>'+
     (path?'<path fill="none" stroke="#0a5aff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="'+path+'"/>':'')+
-    stopLines+
     '<circle cx="520" cy="620" r="18" fill="#0a5aff" opacity=".16"/><circle cx="520" cy="620" r="8" fill="#0a5aff" stroke="#fff" stroke-width="2.5"/>'+/* Startpunkt Abflughalle */
     gatePins+pins+
   '</svg>';
@@ -820,7 +847,7 @@ function itineraryBlock(){
   return '<div class="stack"><div class="sect">Zeitplan</div><div class="itin">'+rows.join("")+'</div></div>';
 }
 function routeLengthMeters(){
-  const pts=routePoints(selectedPath()); let d=0;
+  const pts=routePoints(routePathWithStops()); let d=0;
   for(let i=0;i<pts.length-1;i++) d+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y);
   return Math.max(60,Math.round(d*METERS_PER_UNIT/10)*10);
 }
@@ -828,15 +855,25 @@ function levelLabel(){ return "Ebene 2 · Pier"; }
 function navVerb(ic){ return ic==="turn"?"rechts abbiegen":(ic==="escalator"||ic==="up")?"bis zur Rolltreppe":"geradeaus"; }
 function navSteps(){
   if(!state.gate) return [];
-  const gate=state.gate, total=routeLengthMeters(), stopTxt=state.stops.length?("Zwischenstopp: "+state.stops.map(s=>s.label).join(", ")):("Richtung Gate "+gate);
-  const lift=state.mode==="stepFree";
-  return [
+  const gate=state.gate, total=routeLengthMeters(), lift=state.mode==="stepFree";
+  const steps=[
     {ic:"flag", t:"Start in der Abflughalle", s:"Ebene 1 · vor der Sicherheitskontrolle", m:Math.round(total*0.9/10)*10},
     {ic:"walk", t:"Geradeaus zur Sicherheitskontrolle", s:"Airport Plaza", m:Math.round(total*0.6/10)*10},
-    {ic:lift?"up":"escalator", t:lift?"Mit dem Aufzug hoch":"Rolltreppe hoch", s:"Wechsel auf Ebene 2 (Pier)", m:Math.round(total*0.35/10)*10},
-    {ic:"turn", t:"Rechts abbiegen, Ausschilderung folgen", s:stopTxt, m:Math.round(total*0.2/10)*10},
-    {ic:"pin", t:"Gate "+gate+" erreicht", s:"Ebene 2 · Boarding", m:0}
+    {ic:lift?"up":"escalator", t:lift?"Mit dem Aufzug hoch":"Rolltreppe hoch", s:"Wechsel auf Ebene 2 (Pier)", m:Math.round(total*0.35/10)*10}
   ];
+  if(state.stops.length){
+    steps.push({ic:"turn", t:"Richtung "+state.stops[0].label+" abbiegen", s:"Erster Zwischenstopp", m:Math.round(total*0.25/10)*10});
+    state.stops.forEach((place,idx)=>{
+      steps.push({ic:place.type, t:"Zwischenstopp: "+place.label, s:"+"+place.minutes+" Min. Umweg"+(place.coupon?" · Coupon "+place.coupon:""), m:40});
+      const next=state.stops[idx+1];
+      if(next) steps.push({ic:"turn", t:"Weiter zu "+next.label, s:"Nächster Zwischenstopp", m:Math.round(total*0.15/10)*10});
+    });
+    steps.push({ic:"turn", t:"Zurück auf den Weg", s:"Ausschilderung Gate "+gate+" folgen", m:Math.round(total*0.15/10)*10});
+  } else {
+    steps.push({ic:"turn", t:"Rechts abbiegen, Ausschilderung folgen", s:"Richtung Gate "+gate, m:Math.round(total*0.2/10)*10});
+  }
+  steps.push({ic:"pin", t:"Gate "+gate+" erreicht", s:"Ebene 2 · Boarding", m:0});
+  return steps;
 }
 function dirsBlock(){
   const steps=navSteps(); if(!steps.length) return "";
@@ -991,7 +1028,7 @@ function gstopCard(p){
     '</span><span class="gm">+'+p.minutes+' Min</span><span class="tick">'+(on?icon("check"):"")+'</span></button>';
 }
 function guideNextKey(){
-  if(state.gstep==="route") return "stops";
+  if(state.gstep==="route"){ syncLuggageStop(); return "stops"; }
   if(state.gstep==="stops"){ state.gStopMore=false; state.gStopCat="all"; return !hasProfile() ? "needs" : (robotAvailable() ? "robot" : "ready"); }
   if(state.gstep==="needs") return robotAvailable() ? "robot" : "ready";
   if(state.gstep==="robot") return "ready";
@@ -1018,7 +1055,9 @@ function guideView(){
     const more=Boolean(state.gStopMore);
     if(!more){
       const nearByType=t=>points.filter(p=>p.type===t).map(p=>({p,d:routeDistance(p)})).sort((a,b)=>a.d-b.d).map(x=>x.p)[0]||null;
-      const rec=[nearByType("wc"),nearByType("coffee")].filter(Boolean);
+      const picks=[...state.stops];
+      [nearByType("wc"),nearByType("coffee")].filter(Boolean).forEach(p=>{ if(!picks.some(s=>s.id===p.id)) picks.push(p); });
+      const rec=picks.slice(0,3);
       return '<div class="onboard">'+head+
         '<div class="ob-hero"><h1>Unterwegs etwas einlegen?</h1><p class="t2">Zwei Vorschläge auf deinem Weg zu Gate '+gate+' — das nächste WC und der nächste Essensort. Oder such selbst.</p></div>'+
         act(
@@ -1089,12 +1128,12 @@ function handleGuide(action,control){
   if(action==="guide-open"){ state.gstep="route"; state.dialog=null; return; }
   if(action==="guide-pick"){
     if(kind==="route"){ state.mode=val; state.gstep=guideNextKey(); return; }
-    if(kind==="need"){ const list=state.profile.conditions; const at=list.indexOf(val); if(at>=0) list.splice(at,1); else list.push(val); saveProfile(); return; }
+    if(kind==="need"){ const list=state.profile.conditions; const at=list.indexOf(val); if(at>=0) list.splice(at,1); else list.push(val); saveProfile(); syncLuggageStop(); return; }
     if(kind==="stop"){ const p=points.find(x=>x.id===val); if(p){ state.stops.some(s=>s.id===val) ? removeStop(val) : addStop(p); } return; }
     if(kind==="robot"){ state.robot = val==="none" ? null : val; state.gstep=guideNextKey(); return; }
   }
   if(action==="guide-next"){ if(state.gstep==="needs") saveProfile(); state.gstep=guideNextKey(); return; }
-  if(action==="guide-skip-needs"){ state.profile.conditions=[]; saveProfile(); state.gstep=guideNextKey(); return; }
+  if(action==="guide-skip-needs"){ state.profile.conditions=[]; saveProfile(); syncLuggageStop(); state.gstep=guideNextKey(); return; }
   if(action==="guide-more-stops"){ state.gStopMore=true; state.gStopCat="all"; return; }
   if(action==="guide-less-stops"){ state.gStopMore=false; return; }
   if(action==="guide-cat"){ state.gStopCat=control.dataset.val; return; }

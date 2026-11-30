@@ -146,6 +146,10 @@ dialog h2{font-size:19px;font-weight:700;letter-spacing:-.01em}
 dialog.full{inset:0;left:0;right:0;margin:0 auto;transform:none;width:100%;max-width:560px;height:100dvh;max-height:100dvh;border-radius:0;background:#0d1424}
 dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden}
 @media(min-width:640px){dialog.full{top:16px;bottom:16px;height:auto;max-height:none;border-radius:26px}}
+dialog.frame{inset:0;left:0;right:0;margin:0 auto;transform:none;width:100%;max-width:560px;height:100dvh;max-height:100dvh;border-radius:0;background:#fff}
+dialog.frame article{padding:12px 18px 24px;gap:12px;height:100%;max-height:100%;overflow:auto;align-content:start}
+dialog.frame article>div.rowl:first-child{position:sticky;top:0;background:#fff;padding-bottom:6px;z-index:1}
+@media(min-width:640px){dialog.frame{top:16px;bottom:16px;height:auto;max-height:none;border-radius:26px}}
 .robot{width:104px;justify-self:center}
 .kv{display:flex;align-items:center;gap:11px;font-size:14.5px;color:var(--ink-2)}
 .kv svg{color:var(--muted)}
@@ -349,10 +353,11 @@ const routes = {
 
 /* ---------------------------------------------------------------- Profil, Login & Roboter */
 const PROFILE_OPTS=[
-  {id:"schwerbehindert", label:"Schwerbehindert", note:"Barrierefreie Wege, kurze Distanzen."},
-  {id:"gehbehindert", label:"Gehbehindert", note:"Ohne Treppen, möglichst kurze Wege."},
-  {id:"kind", label:"Mit Kind unterwegs", note:"Ruhigere Wege und mehr Zeit."},
-  {id:"alter", label:"Älter", note:"Mehr Zeit, Sitzplätze, Begleitung."}
+  {id:"stepFree", label:"Stufenfrei unterwegs", note:"Aufzüge statt Treppen, kürzere Wege."},
+  {id:"time", label:"Ich brauche mehr Zeit", note:"Gemütliches Tempo, Puffer eingeplant."},
+  {id:"luggage", label:"Viel Gepäck dabei", note:"Ein Roboter kann tragen helfen."},
+  {id:"kids", label:"Mit Kindern unterwegs", note:"Ruhigere Wege, mehr Zeit am Gate."},
+  {id:"calm", label:"Ich mag es ruhig", note:"Weniger Trubel auf dem Weg."}
 ];
 const ROBOTS={
   guide:{name:"Begleitroboter", capacity:4, line:"Mit Bildschirm — begleitet dich zum Gate."},
@@ -373,7 +378,7 @@ function hasProfile(){ return Boolean(state.profile.name || state.profile.condit
 function robotAvailable(){ return state.profile.conditions.length>0; }
 function distKm(la1,lo1,la2,lo2){ const R=6371,rad=x=>x*Math.PI/180; const dLa=rad(la2-la1),dLo=rad(lo2-lo1); const a=Math.sin(dLa/2)**2+Math.cos(rad(la1))*Math.cos(rad(la2))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
 function markOnboarded(){ state.onboarded=true; try{ localStorage.setItem("gate2gate-onboarded","1"); }catch{} }
-function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("gehbehindert")||c.includes("schwerbehindert"); }
+function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("stepFree"); }
 function recommendRobot(){ return needsBarrierFree() ? "porter" : "guide"; }
 function escAttr(value){ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
 function initials(name){
@@ -952,16 +957,30 @@ function targetView(){
     '</div></div>';
 }
 function guideDots(n,cur){ return '<div class="gdots">'+Array.from({length:n},(_,i)=>'<span class="'+(i===cur?"on":"")+'"></span>').join("")+'</div>'; }
-function guideList(){ return robotAvailable()?["route","stops","robot","ready"]:["route","stops","ready"]; }
+function guideSeq(){
+  const s=["route","stops"];
+  if(!hasProfile() || state.gstep==="needs") s.push("needs");
+  if(robotAvailable()) s.push("robot");
+  s.push("ready");
+  return s;
+}
 function gopt(kind,val,iconName,title,sub,meta,on){
   return '<button class="gopt'+(on?" on":"")+'" type="button" data-action="guide-pick" data-kind="'+kind+'" data-val="'+val+'">'+
     '<span class="gi">'+icon(iconName)+'</span><span class="gt"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':"")+'</span>'+
     (meta?'<span class="gm">'+meta+'</span>':"")+'<span class="tick">'+(on?icon("check"):"")+'</span></button>';
 }
+function guideNextKey(){
+  if(state.gstep==="route") return "stops";
+  if(state.gstep==="stops") return !hasProfile() ? "needs" : (robotAvailable() ? "robot" : "ready");
+  if(state.gstep==="needs") return robotAvailable() ? "robot" : "ready";
+  if(state.gstep==="robot") return "ready";
+  return null;
+}
 function guideView(){
   const gate=state.gate??"B12";
   const gm=gateMinutes[gate]||{fast:8,quiet:10,stepFree:9};
-  const list=guideList(), n=list.length, idx=Math.min(state.gstep??0,n-1), kind=list[idx];
+  const seq=guideSeq(); const n=seq.length; const idx=Math.max(0,seq.indexOf(state.gstep));
+  const kind=state.gstep;
   const head='<div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx);
   const act=o=>'<div class="ob-actions">'+o+'</div>';
   if(kind==="route"){
@@ -983,12 +1002,23 @@ function guideView(){
         '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'
       )+'</div>';
   }
+  if(kind==="needs"){
+    const c=state.profile.conditions;
+    const ic={stepFree:"pin",time:"clock",luggage:"cart",kids:"walk",calm:"chill"};
+    return '<div class="onboard">'+head+
+      '<div class="ob-hero"><h1>Damit ich dich gut begleite</h1><p class="t2">Was würde dir den Weg erleichtern? Alles freiwillig — ich passe nur Weg und Roboter an.</p></div>'+
+      act(
+        PROFILE_OPTS.map(o=>gopt("need",o.id,ic[o.id]||"check",o.label,o.note,"",c.includes(o.id))).join("")+
+        '<button class="b1" type="button" data-action="guide-next">'+(c.length?"Passt so — weiter":"Nichts davon — weiter")+'</button>'+
+        '<button class="b3 alone" type="button" data-action="guide-skip-needs">Lieber ohne Angaben</button>'
+      )+'</div>';
+  }
   if(kind==="robot"){
     return '<div class="onboard">'+head+
-      '<div class="ob-hero"><h1>Brauchst du Unterstützung?</h1><p class="t2">Wir schicken dir einen Roboter zum Gate '+gate+'.</p></div>'+
+      '<div class="ob-hero"><h1>Brauchst du Unterstützung?</h1><p class="t2">Wir schicken dir einen Roboter zum Gate '+gate+'. Tippe zum Auswählen.</p></div>'+
       act(
-        gopt("robot","guide","robot",ROBOTS.guide.name,"Bis "+ROBOTS.guide.capacity+" Gepäckstücke","",state.robot==="guide")+
-        gopt("robot","porter","cart",ROBOTS.porter.name,"Bis "+ROBOTS.porter.capacity+" Gepäckstücke","",state.robot==="porter")+
+        gopt("robot","guide","robot",ROBOTS.guide.name,"Begleitet dich zum Gate","",state.robot==="guide")+
+        gopt("robot","porter","cart",ROBOTS.porter.name,"Begleitet und trägt dein Gepäck","",state.robot==="porter")+
         gopt("robot","none","walk","Ohne Roboter","Ich gehe alleine","",!state.robot)
       )+'</div>';
   }
@@ -998,20 +1028,22 @@ function guideView(){
     act(
       kv("pin","Ziel: Gate "+gate)+
       kv("walk",({fast:"Schneller Weg",stepFree:"Barrierefreier Weg",quiet:"Ruhiger Weg"})[state.mode]+" · "+({fast:gm.fast,stepFree:gm.stepFree,quiet:gm.quiet})[state.mode]+" Min")+
-      kv("shop",stops?stops+" Zwischenstopp"+(stops>1?"s":""):"Ohne Zwischenstopp")+
+      (stops?kv("shop",stops+" Zwischenstopp"+(stops>1?"s":"")):"")+
       kv("robot",state.robot?ROBOTS[state.robot].name:"Ohne Roboter")+
       '<button class="b1" type="button" data-action="guide-start">'+icon("plane")+'Navigation starten</button>'
     )+'</div>';
 }
 function handleGuide(action,control){
   const kind=control?control.dataset.kind:null, val=control?control.dataset.val:null;
-  if(action==="guide-open"){ state.gstep=0; state.dialog=null; return; }
+  if(action==="guide-open"){ state.gstep="route"; state.dialog=null; return; }
   if(action==="guide-pick"){
-    if(kind==="route"){ state.mode=val; state.gstep=(state.gstep??0)+1; return; }
+    if(kind==="route"){ state.mode=val; state.gstep=guideNextKey(); return; }
+    if(kind==="need"){ const list=state.profile.conditions; const at=list.indexOf(val); if(at>=0) list.splice(at,1); else list.push(val); saveProfile(); return; }
     if(kind==="stop"){ const p=points.find(x=>x.id===val); if(p){ state.stops.some(s=>s.id===val) ? removeStop(val) : addStop(p); } return; }
-    if(kind==="robot"){ state.robot = val==="none" ? null : val; state.gstep=(state.gstep??0)+1; return; }
+    if(kind==="robot"){ state.robot = val==="none" ? null : val; state.gstep=guideNextKey(); return; }
   }
-  if(action==="guide-next"){ state.gstep=(state.gstep??0)+1; return; }
+  if(action==="guide-next"){ state.gstep=guideNextKey(); return; }
+  if(action==="guide-skip-needs"){ state.gstep=guideNextKey(); return; }
   if(action==="guide-start"){ state.gstep=null; state.guideStarted=true; state.active=true; state.sheet="mid"; state.dialog="camera"; return; }
   if(action==="guide-exit"){ state.gstep=null; state.guideStarted=true; return; }
 }
@@ -1149,7 +1181,7 @@ function dialogContent(){
 function render(){
   if(state.guided && !state.guideStarted && !state.active && !state.arrived && state.dialog!=="welcome" && state.dialog!=="target"){
     if(!state.gate && state.flights.length){ state.gate=state.flights[0].gate; state.tab="map"; state.stops=[]; }
-    if(state.gate){ state.gstep=0; state.guideStarted=true; state.dialog=null; }
+    if(state.gate){ state.gstep="route"; state.guideStarted=true; state.dialog=null; }
   }
   const guide=state.guided && state.gstep!==null;
   screen.innerHTML={map:mapScreen,trip:tripScreen,discover:discoverScreen}[state.tab]();
@@ -1157,6 +1189,7 @@ function render(){
     .map(([id,label,symbol])=>'<button type="button" data-action="tab-'+id+'" '+(state.tab===id?'aria-current="page"':'')+'>'+icon(symbol)+label+'</button>').join("");
   const full=guide || state.dialog==="camera" || state.dialog==="welcome" || state.dialog==="target";
   overlay.classList.toggle("full",full);
+  overlay.classList.toggle("frame",!full && !!state.dialog);
   if(guide){
     overlay.innerHTML='<article>'+guideView()+'</article>';
     if(!overlay.open) overlay.showModal();
@@ -1166,7 +1199,7 @@ function render(){
     else if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
     else {
       const [title,body]=dialogContent();
-      overlay.innerHTML='<article><div class="grab"></div><div class="rowl"><h2 id="dialog-title" class="grow">'+title+'</h2>'+
+      overlay.innerHTML='<article><div class="rowl"><h2 id="dialog-title" class="grow">'+title+'</h2>'+
         '<button type="button" data-action="close" aria-label="Schließen" style="color:#6b7a90;width:34px;height:34px;display:grid;place-items:center">'+icon("x")+'</button></div>'+body+'</article>';
     }
     if(!overlay.open) overlay.showModal();

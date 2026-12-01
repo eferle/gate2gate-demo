@@ -144,8 +144,15 @@ dialog article{display:grid;gap:12px;padding:10px 18px 22px;max-height:86dvh;ove
 dialog .grab{width:38px;height:4px;border-radius:99px;background:#e3e8f0;margin:8px auto 2px}
 dialog h2{font-size:19px;font-weight:700;letter-spacing:-.01em}
 dialog.full{inset:0;left:0;right:0;margin:0 auto;transform:none;width:100%;max-width:560px;height:100dvh;max-height:100dvh;border-radius:0;background:#0d1424}
-dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden}
+dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden;position:relative}
 @media(min-width:640px){dialog.full{top:16px;bottom:16px;height:auto;max-height:none;border-radius:26px}}
+dialog.frame{inset:0;left:0;right:0;margin:0 auto;transform:none;width:100%;max-width:560px;height:100dvh;max-height:100dvh;border-radius:0;background:#fff}
+dialog.frame article{padding:12px 18px 24px;gap:12px;height:100%;max-height:100%;overflow:auto;align-content:start}
+dialog.frame article>div.rowl:first-child{position:sticky;top:0;background:#fff;padding-bottom:6px;z-index:1}
+dialog.frame.win{inset:auto;left:0;right:0;bottom:0;height:auto;max-height:88dvh;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px #0b173a26}
+dialog.frame.win article{height:auto;max-height:none;overflow:auto;padding:12px 18px max(22px,env(safe-area-inset-bottom))}
+dialog.frame.win .grab{position:sticky;top:0}
+@media(min-width:640px){dialog.frame{top:16px;bottom:16px;height:auto;max-height:none;border-radius:26px}}
 .robot{width:104px;justify-self:center}
 .kv{display:flex;align-items:center;gap:11px;font-size:14.5px;color:var(--ink-2)}
 .kv svg{color:var(--muted)}
@@ -200,6 +207,10 @@ dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden}
 .dir .ic svg{width:17px;height:17px}
 .dir .grow{flex:1;min-width:0;display:grid;gap:1px}
 .dir .dist{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px;font-weight:650;flex:none}
+.dirs .dir.stop .ic{background:var(--accent);border-color:var(--accent);color:#fff}
+.dirs .dir.stop .t{color:var(--accent)}
+.dirs .dir.meet .ic{background:#0d1424;border-color:#0d1424;color:#fff}
+.dirs .dir.meet .t{color:#0d1424}
 .level{display:inline-flex;align-items:center;gap:5px;background:var(--accent-soft);color:#1d369c;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700}
 .level svg{width:14px;height:14px}
 .navview{position:relative;height:100dvh;background:linear-gradient(180deg,#e7effd,#f6f8fb 60%);display:flex;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
@@ -216,7 +227,7 @@ dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden}
 .navlane svg{width:min(60%,240px)}
 .navfoot{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 15px;display:flex;align-items:center;gap:11px;box-shadow:0 8px 24px #0b173a1a}
 .navfoot .grow{flex:1;min-width:0;display:grid;gap:2px}
-.onboard{height:100%;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));gap:12px;
+.onboard{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));gap:12px;overflow:auto;
   background:radial-gradient(120% 60% at 50% 0%,#e7effd 0%,#f6f8fb 60%)}
 .onboard .ob-top{display:flex;justify-content:center}
 .onboard .ob-hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
@@ -225,6 +236,115 @@ dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden}
 .onboard .ob-hero .t2{max-width:300px;font-size:15px;color:var(--ink-2)}
 .onboard .ob-actions{display:grid;gap:9px}
 .onboard .b3.alone{color:var(--muted);font-weight:600;text-decoration:underline}
+/* ---------- Geführter Modus (V2) ---------- */
+.gdots{display:flex;gap:6px;justify-content:center;padding:2px 0 4px}
+.gdots span{width:7px;height:7px;border-radius:50%;background:#c9d4e6;transition:all .2s}
+.gdots span.on{background:var(--accent);width:20px;border-radius:99px}
+.gopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;color:inherit}
+.gopt.on{border-color:var(--accent);background:var(--accent-soft)}
+.gopt .gi{width:40px;height:40px;border-radius:12px;background:#f5f8fc;border:1px solid var(--line);display:grid;place-items:center;color:var(--accent);flex:none}
+.gopt .gt{display:grid;gap:1px;flex:1;min-width:0}
+.gopt .gt b{font-size:15px;font-weight:700}
+.gopt .gt small{font-size:12.5px;color:var(--muted)}
+.gopt .gm{margin-left:auto;font-weight:700;color:var(--accent);font-size:13.5px;white-space:nowrap}
+.gopt .tick{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:#fff;flex:none}
+.gopt.on .tick{background:var(--accent);border-color:var(--accent)}
+.gopt .tick svg{width:14px;height:14px}
+.gnote{background:var(--accent-soft);color:#1d369c;border-radius:12px;padding:10px 12px;font-size:13.5px;text-align:center}
+.gfloat{position:absolute;left:14px;bottom:calc(var(--nav,64px) + 12px);z-index:6;display:inline-flex;align-items:center;gap:8px;background:#0d1424;color:#fff;border:0;border-radius:999px;padding:10px 15px;font:inherit;font-weight:650;font-size:13px;box-shadow:0 10px 24px #0d142433}
+.gscreen{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,#e7effd 0%,#f6f8fb 60%)}
+.gscreen .gs-head{padding:max(18px,env(safe-area-inset-top)) 22px 6px;display:flex;flex-direction:column;gap:9px}
+.gscreen .gs-title{font-size:24px;font-weight:800;letter-spacing:-.02em;text-align:center}
+.gscreen .gs-sub{font-size:14px;color:var(--ink-2);text-align:center;max-width:330px;margin:0 auto}
+.gscreen .gs-scroll{flex:1;min-height:0;overflow:auto;padding:4px 18px 10px;display:grid;gap:9px;align-content:start}
+.gscreen .gs-foot{padding:8px 18px max(18px,env(safe-area-inset-bottom));display:grid;gap:9px;background:linear-gradient(#f6f8fb00,#f6f8fb 40%)}
+.gcoupon{color:#1d369c;font-weight:650}
+.gtabbar{display:flex;gap:7px;overflow:auto;padding:2px 0}
+.gtabbar::-webkit-scrollbar{display:none}
+.gtabbar button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2)}
+.gtabbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.gscreen .field{margin-bottom:2px}
+.vlist{display:grid;gap:7px}
+.vrow{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted)}
+.vrow .vi{width:22px;height:22px;border-radius:50%;border:1.5px solid #cfd7e4;display:grid;place-items:center;color:#9aa7ba;flex:none}
+.vrow .vi svg{width:13px;height:13px}
+.vrow.on{color:var(--ink)}
+.vrow.on .vi{background:var(--ok);border-color:var(--ok);color:#fff}
+.profhero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#0a5aff,#4a80ff);color:#fff;border-radius:20px;padding:15px 17px;box-shadow:0 12px 30px #0a5aff33}
+.profhero .ring{width:54px;height:54px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff22;border:3px solid #ffffff88;font-weight:800;font-size:15px}
+.profhero .ring.full{border-color:#fff;background:#ffffff33}
+.profhero .grow{flex:1;display:grid;gap:2px}
+.profhero .grow b{font-size:15.5px}
+.profhero .grow small{font-size:12.5px;color:#e6efff}
+.vcard{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 18px #1018280f}
+.vcard .vi2{width:46px;height:46px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.vcard .vi2 svg{width:24px;height:24px}
+.vcard .grow{flex:1;min-width:0;display:grid;gap:2px}
+.vcard .grow b{font-size:15px}
+.vcard .grow small{font-size:12.5px;color:var(--muted)}
+.vcard .pillv{flex:none;font-weight:700;font-size:12.5px;border-radius:999px;padding:7px 13px;background:var(--accent);color:#fff}
+.vcard.on{border-color:var(--ok)}
+.vcard.on .vi2{background:#e7f7ee;color:var(--ok)}
+.vcard.on .pillv{background:var(--ok)}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 0 59px}
+.dchip{display:inline-flex;align-items:center;gap:5px;background:var(--accent-soft);color:#1d369c;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650}
+.dchip svg{width:13px;height:13px}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.vtile{display:flex;flex-direction:column;gap:7px;border:1.5px solid var(--line);border-radius:16px;padding:12px;background:#fff;opacity:.55}
+.vtile .ti{width:30px;height:30px;border-radius:10px;background:#f1f4f9;display:grid;place-items:center;color:#9aa7ba}
+.vtile .ti svg{width:17px;height:17px}
+.vtile b{font-size:13px;font-weight:700}
+.vtile small{font-size:11.5px;color:var(--muted)}
+.vtile.on{opacity:1;border-color:var(--ok);background:#f2fbf6}
+.vtile.on .ti{background:var(--ok);color:#fff}
+.ios-head{display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 0 6px}
+.ios-head .ava{width:74px;height:74px;border-radius:50%;background:linear-gradient(135deg,#0a84ff,#5aa9ff);color:#fff;display:grid;place-items:center;font-weight:700;font-size:26px}
+.ios-head .ava svg{width:34px;height:34px}
+.ios-head b{font-size:19px;font-weight:700}
+.ios-head small{font-size:13px;color:#8e8e93}
+.lhead{padding:17px 6px 7px;font-size:12.5px;font-weight:600;color:#8e8e93;text-transform:uppercase;letter-spacing:.03em}
+.lfoot{padding:7px 6px 0;font-size:12.5px;color:#8e8e93;line-height:1.35}
+.iolist{display:grid;background:#fff;border-radius:15px;overflow:clip;box-shadow:0 1px 3px #1018280d}
+.li{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid #ececf0;background:#fff;text-align:left;width:100%;font:inherit;color:inherit}
+.li:last-child{border-bottom:0}
+.li .lic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.li .lic svg{width:18px;height:18px}
+.li .grow{flex:1;min-width:0;display:grid;gap:1px}
+.li .grow b{font-weight:600;font-size:15px}
+.li .grow small{font-size:12.5px;color:#8e8e93}
+.li .val{color:#8e8e93;font-size:14px;flex:none;display:inline-flex;align-items:center;gap:4px}
+.li .val.done{color:#34c759}
+.li .val svg{width:18px;height:18px}
+.li .chev{color:#c4c4c8;flex:none;display:inline-flex}
+.li .chev svg{width:16px;height:16px}
+.li input.iosin{flex:1;min-width:0;border:0;background:transparent;text-align:right;font:inherit;font-size:15px;color:#000}
+.li input.iosin::placeholder{color:#c4c4c8}
+.onboard.inline{position:static;inset:auto;background:none;padding:0;overflow:visible;gap:10px}
+.onboard.inline .ob-top{justify-content:flex-start}
+.onboard.inline .ob-hero{flex:none;justify-content:flex-start;align-items:flex-start;text-align:left;gap:5px}
+.onboard.inline .ob-hero h1{font-size:22px}
+.onboard.inline .ob-hero .t2{max-width:none}
+.gscreen.inline{position:static;inset:auto;background:none;height:auto;gap:10px}
+.gscreen.inline .gs-scroll{overflow:visible;max-height:none;padding:0}
+.gscreen.inline .gs-foot{background:none;padding:8px 0 0}
+.navfoot .eta{display:grid;justify-items:end;line-height:1.15}
+.navfoot .eta b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.navfoot .eta small{font-size:11px;color:var(--muted)}
+.destbar{display:flex;align-items:center;gap:9px;margin-top:9px;background:#0d1424;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 8px 22px #0b173a33;font-size:13.5px;font-weight:600}
+.destbar svg{width:18px;height:18px;flex:none}
+.destbar .grow{flex:1;min-width:0}
+.destbar button{color:#fff;opacity:.8;flex:none}
+.navstops{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.navstops .nslabel{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#c8d4ea;text-transform:uppercase;letter-spacing:.05em}
+.navstops .nschip{display:inline-flex;align-items:center;gap:5px;background:#ffffff24;color:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600}
+.navstops .nschip svg{width:14px;height:14px}
+.navstops .nschip b{font-weight:800}
+.navstops .nschip.next{background:#0a5aff;box-shadow:0 6px 18px #0a5aff66}
+.navmeet{display:flex;align-items:center;gap:10px;background:#0a5aff;color:#fff;border-radius:14px;padding:11px 13px;box-shadow:0 10px 24px #0a5aff55}
+.navmeet svg{width:22px;height:22px;flex:none}
+.navmeet .grow{display:grid;gap:1px}
+.navmeet b{font-size:14px}
+.navmeet small{color:#dbe7ff;font-size:12px}
 </style>
 </head>
 <body>
@@ -298,15 +418,16 @@ const points = [
   {id:"cart", type:"cart", x:110, y:640, label:"Gepäckwagen T1", crowd:"Verfügbar", minutes:1, key:true},
   {id:"cart2", type:"cart", x:600, y:520, label:"Gepäckwagen T2", crowd:"Verfügbar", minutes:3}
 ];
-const TYPE_LABEL = {wc:"WC", coffee:"Cafés", shop:"Shops", hotel:"Hotels", chill:"Chill", cart:"Gepäckwagen"};
+const TYPE_LABEL = {wc:"WC", coffee:"Cafés", shop:"Shops", hotel:"Hotels", chill:"Ruhebereiche", cart:"Gepäckwagen"};
 const FILTER_ORDER = ["wc","coffee","shop","hotel","chill","cart"];
 const MAX_FLIGHTS = 6;
 const demoFlights = [
-  {no:"LH 2055", from:"München", gate:"B12", boarding:"14:35"},
-  {no:"EW 7532", from:"Düsseldorf", gate:"B7", boarding:"15:10"},
-  {no:"LH 2040", from:"Frankfurt", gate:"B7", boarding:"15:40"},
-  {no:"OS 172", from:"Wien", gate:"B12", boarding:"16:05"}
+  {no:"LH 2055", from:"München", gate:"B12", boarding:"14:35", pax:{name:"Anton Berger", birthYear:1958}},
+  {no:"EW 7532", from:"Düsseldorf", gate:"B7", boarding:"15:10", pax:{name:"Lina Sommer", birthYear:2014}},
+  {no:"LH 2040", from:"Frankfurt", gate:"B7", boarding:"15:40", pax:{name:"Fatima Yilmaz", birthYear:1962}},
+  {no:"OS 172", from:"Wien", gate:"B12", boarding:"16:05", pax:{name:"Jonas Klar", birthYear:1990}}
 ];
+const nextScanFlight = () => demoFlights.find(f=>!state.flights.some(x=>x.no===f.no)) ?? demoFlights[0];
 const demoFlightByNo = value => demoFlights.find(f=>f.no.replace(/\s+/g,"")===String(value).replace(/\s+/g,""));
 const MAP_W = 640, MAP_H = 1030;
 const gates = {B4:[110,240], B7:[320,240], B12:[540,240]};
@@ -332,10 +453,12 @@ const routes = {
 
 /* ---------------------------------------------------------------- Profil, Login & Roboter */
 const PROFILE_OPTS=[
-  {id:"schwerbehindert", label:"Schwerbehindert", note:"Barrierefreie Wege, kurze Distanzen."},
-  {id:"gehbehindert", label:"Gehbehindert", note:"Ohne Treppen, möglichst kurze Wege."},
-  {id:"kind", label:"Mit Kind unterwegs", note:"Ruhigere Wege und mehr Zeit."},
-  {id:"alter", label:"Älter", note:"Mehr Zeit, Sitzplätze, Begleitung."}
+  {id:"stepFree", label:"Barrierefrei unterwegs", note:"Stufenfreie Wege: Aufzüge, Rampen, eben."},
+  {id:"kids", label:"Mit Kindern unterwegs", note:"Ruhigere Wege, mehr Zeit am Gate."},
+  {id:"alter", label:"Ich bin älter", note:"Mehr Zeit, Sitzplätze, Begleitung."},
+  {id:"luggage", label:"Viel Gepäck dabei", note:"Wir lotsen dich zum nächsten Gepäckwagen."},
+  {id:"time", label:"Ich brauche mehr Zeit", note:"Gemütliches Tempo, Puffer eingeplant."},
+  {id:"calm", label:"Ich mag es ruhig", note:"Weniger Trubel auf dem Weg."}
 ];
 const ROBOTS={
   guide:{name:"Begleitroboter", capacity:4, line:"Mit Bildschirm — begleitet dich zum Gate."},
@@ -346,17 +469,77 @@ function readProfile(){
     const raw=localStorage.getItem("gate2gate-profile");
     if(raw){
       const p=JSON.parse(raw);
-      return {name:String((p&&p.name)||""), conditions:Array.isArray(p&&p.conditions)?p.conditions.filter(c=>PROFILE_OPTS.some(o=>o.id===c)):[]};
+      return {name:String((p&&p.name)||""),
+        conditions:Array.isArray(p&&p.conditions)?p.conditions.filter(c=>PROFILE_OPTS.some(o=>o.id===c)):[],
+        birthYear:(p&&p.birthYear)||null,
+        gender:String((p&&p.gender)||""),
+        ageVerified:Boolean(p&&p.ageVerified),
+        disabilityVerified:Boolean(p&&p.disabilityVerified),
+        passengers:Array.isArray(p&&p.passengers)?p.passengers:[]};
     }
   }catch{ /* Privater Modus */ }
-  return {name:"",conditions:[]};
+  return {name:"",conditions:[],birthYear:null,gender:"",ageVerified:false,disabilityVerified:false,passengers:[]};
+}
+function ageFromYear(y){ const n=Number(y); if(!n) return null; return Math.max(0, new Date().getFullYear()-n); }
+function walkBufferPct(){ const c=state.profile.conditions; let p=0; if(c.includes("alter")) p+=15; if(c.includes("kids")) p+=10; return Math.min(p,25); }
+function applyPassenger(pax){
+  if(!pax || !pax.name) return;
+  if(!Array.isArray(state.profile.passengers)) state.profile.passengers=[];
+  if(!state.profile.passengers.some(p=>p.name===pax.name)) state.profile.passengers.push({name:pax.name, birthYear:pax.birthYear});
+  const age=ageFromYear(pax.birthYear);
+  if(age!=null){
+    if(age<18 && !state.profile.conditions.includes("kids")) state.profile.conditions.push("kids");
+    if(age>60 && !state.profile.conditions.includes("alter")) state.profile.conditions.push("alter");
+  }
+  if(!state.profile.name) state.profile.name=pax.name;
+  saveProfile();
+}
+function scanId(){
+  state.profile.ageVerified=true;
+  state.profile.birthYear=1962;
+  state.profile.gender="weiblich";
+  const age=ageFromYear(1962);
+  if(age!=null && age>60 && !state.profile.conditions.includes("alter")) state.profile.conditions.push("alter");
+  saveProfile();
+}
+function iosHead(){
+  const nm=String(state.profile.name||"").trim();
+  const ini=initials(nm);
+  const ver=state.profile.ageVerified||state.profile.disabilityVerified;
+  return '<div class="ios-head"><span class="ava">'+(ini||icon("user"))+'</span><b>'+(nm||"Dein Profil")+'</b><small>'+(ver?"Verifiziert":"Noch nicht verifiziert")+'</small></div>';
+}
+function liRow(action,ic,color,title,sub,on){
+  return '<button class="li" type="button" data-action="'+action+'">'+
+    '<span class="lic" style="background:'+color+'">'+icon(ic)+'</span>'+
+    '<span class="grow"><b>'+title+'</b><small>'+sub+'</small></span>'+
+    (on?'<span class="val done">'+icon("check")+'</span>':'<span class="val">Scannen</span><span class="chev">'+icon("chev")+'</span>')+
+    '</button>';
+}
+function vRow(label,on){
+  return '<div class="li"><span class="grow"><b>'+label+'</b></span>'+(on?'<span class="val done">'+icon("check")+'</span>':'<span class="val">Noch nicht</span>')+'</div>';
+}
+function benefitsList(){
+  const c=state.profile.conditions;
+  return '<div class="iolist">'+
+    vRow("Roboter zum Gate",robotAvailable())+
+    vRow("Barrierefreier Weg",needsBarrierFree())+
+    vRow("Mehr Zeit eingeplant",c.includes("alter")||c.includes("kids"))+
+    vRow("Persönliche Route",Boolean(state.profile.ageVerified||state.profile.disabilityVerified))+
+    '</div>';
+}
+function scanDisability(){
+  state.profile.disabilityVerified=true;
+  if(!state.profile.conditions.includes("stepFree")) state.profile.conditions.push("stepFree");
+  saveProfile();
+  if(needsBarrierFree()) state.mode="stepFree";
 }
 function saveProfile(){ try{ localStorage.setItem("gate2gate-profile", JSON.stringify(state.profile)); }catch{ /* nur Sitzung */ } }
 function hasProfile(){ return Boolean(state.profile.name || state.profile.conditions.length); }
-function robotAvailable(){ return state.profile.conditions.length>0; }
+function robotAvailable(){ const c=state.profile.conditions; return c.includes("stepFree")||c.includes("kids")||c.includes("alter"); }
 function distKm(la1,lo1,la2,lo2){ const R=6371,rad=x=>x*Math.PI/180; const dLa=rad(la2-la1),dLo=rad(lo2-lo1); const a=Math.sin(dLa/2)**2+Math.cos(rad(la1))*Math.cos(rad(la2))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
 function markOnboarded(){ state.onboarded=true; try{ localStorage.setItem("gate2gate-onboarded","1"); }catch{} }
-function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("gehbehindert")||c.includes("schwerbehindert"); }
+function markGuided(){ state.guideDone=true; try{ localStorage.setItem("gate2gate-guided","1"); }catch{} }
+function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("stepFree"); }
 function recommendRobot(){ return needsBarrierFree() ? "porter" : "guide"; }
 function escAttr(value){ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
 function initials(name){
@@ -368,9 +551,11 @@ const state={
   tab:"map", gate:null, flights:readFlights(), pending:false, pendingFlight:null,
   mode:"fast", stops:[], active:false, arrived:false, robot:null,
   filter:null, discover:"coffee", crowd:"all", sort:"near", term:"", stopTab:"typical",
-  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false,
-  profile:readProfile(), scannedAt:0, robotAfterTarget:false,
-  onboarded:(function(){try{return localStorage.getItem("gate2gate-onboarded")==="1";}catch{return false;}})()
+  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false, tripSource:null, dest:null,
+  profile:readProfile(), scannedAt:0, robotAfterTarget:false, gProfileForm:false, robotTouched:false,
+  onboarded:(function(){try{return localStorage.getItem("gate2gate-onboarded")==="1";}catch{return false;}})(),
+  guideDone:(function(){try{return localStorage.getItem("gate2gate-guided")==="1";}catch{return false;}})(),
+  guided:true, guideStarted:false, gstep:null
 };
 if(needsBarrierFree()) state.mode="stepFree";
 let sheetTimer=null;
@@ -426,7 +611,8 @@ function thumb(place){
 }
 function minutesFor(mode){
   const table=gateMinutes[state.gate] ?? {fast:8, quiet:10, stepFree:11};
-  return table[mode];
+  const base=table[mode] ?? table.fast;
+  return Math.round(base*(1+walkBufferPct()/100));
 }
 function stopsMinutes(){ return state.stops.reduce((sum,place)=>sum+place.minutes,0); }
 function walkingMinutes(){ return minutesFor(state.mode)+stopsMinutes(); }
@@ -504,6 +690,38 @@ function selectedPath(){
   if(!table) return "";
   if(state.gate==="B4") return table.fast;
   return table[state.mode] ?? table.fast;
+}
+function routePathWithStops(){
+  const base=selectedPath();
+  if(!base) return "";
+  if(!state.stops.length) return base;
+  const pts=routePoints(base);
+  const items=state.stops.map(place=>{
+    let best=null;
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1],dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+      const t=len?Math.max(0,Math.min(1,((place.x-a.x)*dx+(place.y-a.y)*dy)/len)):0;
+      const x=a.x+t*dx,y=a.y+t*dy,dist=Math.hypot(place.x-x,place.y-y);
+      if(!best||dist<best.dist) best={seg:i,t,dist};
+    }
+    return {place,seg:best?best.seg:0,t:best?best.t:0};
+  });
+  const bySeg={};
+  items.sort((A,B)=>A.seg-B.seg||A.t-B.t).forEach(it=>{ (bySeg[it.seg]=bySeg[it.seg]||[]).push(it.place); });
+  const out=[];
+  pts.forEach((p,i)=>{ out.push(p); (bySeg[i]||[]).forEach(pl=>out.push({x:pl.x,y:pl.y})); });
+  return "M"+out.map(p=>p.x+" "+p.y).join("L");
+}
+function syncLuggageStop(){
+  const want=state.profile.conditions.includes("luggage");
+  if(want){
+    if(!state.stops.some(s=>s.type==="cart")){
+      const carts=points.filter(p=>p.type==="cart").map(p=>({p,d:routeDistance(p)})).sort((a,b)=>a.d-b.d).map(x=>x.p);
+      if(carts[0]) addStop(carts[0]);
+    }
+  } else if(state.stops.some(s=>s.type==="cart")){
+    state.stops=state.stops.filter(s=>s.type!=="cart");
+  }
 }
 function addFlightByNo(no){
   const flight=demoFlightByNo(no) ?? demoFlights[0];
@@ -626,11 +844,7 @@ function mapSvg(){
     : points.filter(p=>["wc","coffee"].includes(p.type));
   const extra=state.stops.filter(s=>!base.some(p=>p.id===s.id));
   const allowed=base.concat(extra);
-  const path=state.gate ? selectedPath() : "";
-  const stopLines=state.stops.map(place=>{
-    const near=state.gate ? nearestOnRoute(path,place) : null;
-    return near ? '<path fill="none" stroke="#0a5aff" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round" d="M'+near.x+' '+near.y+'L'+place.x+' '+place.y+'"/>' : "";
-  }).join("");
+  const path=state.gate ? routePathWithStops() : "";
   const pins=allowed.map(place=>{
     const stop=state.stops.some(entry=>entry.id===place.id);
     return '<g class="mpin'+(stop?" stop":"")+'" data-action="open-'+place.id+'" transform="translate('+place.x+' '+place.y+')" role="button" aria-label="'+place.label+'">'+
@@ -664,7 +878,6 @@ function mapSvg(){
       '<text x="524" y="780">Ankunft · Gepäck</text>'+
     '</g>'+
     (path?'<path fill="none" stroke="#0a5aff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="'+path+'"/>':'')+
-    stopLines+
     '<circle cx="520" cy="620" r="18" fill="#0a5aff" opacity=".16"/><circle cx="520" cy="620" r="8" fill="#0a5aff" stroke="#fff" stroke-width="2.5"/>'+/* Startpunkt Abflughalle */
     gatePins+pins+
   '</svg>';
@@ -680,6 +893,7 @@ function toolsView(){
     '<button type="button" data-action="zoom-out" aria-label="verkleinern">−</button>'+
     '<button type="button" data-action="zoom-reset" aria-label="zurücksetzen">⟲</button></div>';
 }
+function destBar(){ const p=points.find(x=>x.id===state.dest); return '<div class="destbar">'+icon("pin")+'<span class="grow">Navigation zu '+(p?p.label:"")+'</span><button type="button" data-action="dest-clear" aria-label="Navigation beenden">'+icon("x")+'</button></div>'; }
 function mainPills(){
   const base=[["wc","WC"],["coffee","Essen & Trinken"]];
   let html=base.map(([id,label])=>'<button class="pill" type="button" aria-pressed="'+(state.filter===id)+'" data-action="filter-'+id+'">'+icon(id)+label+'</button>').join("");
@@ -697,6 +911,7 @@ function mapScreen(){
         '<form class="searchbar" role="search" id="search"><label>'+icon("search")+'<input name="query" placeholder="Ort, Gate oder Flug suchen" aria-label="Ort, Gate oder Flug suchen" autocomplete="off"></label>'+
         '<button class="scan" type="button" data-action="scan">'+icon("scan")+'Scan</button></form>'+
         '<div class="pillbar">'+mainPills()+'</div>'+
+        (state.dest?destBar():"")+
       '</div>'+
       toolsView()+
       (state.toast?toastView():"")+
@@ -712,6 +927,12 @@ function numsLine(){
 }
 function sheetBody(){
   const inner="padding:0";
+  if(state.dest){
+    const p=points.find(x=>x.id===state.dest);
+    if(p) return '<div class="stack"><div class="rowl"><div class="grow"><div class="t">Navigation zu '+p.label+'</div><div class="t2">'+p.crowd+' · '+destDistance(p)+' m · ca. '+Math.max(1,Math.ceil(destDistance(p)/70))+' Min. · '+placeLevel(p)+'</div></div><button class="b3" type="button" data-action="dest-clear">Beenden</button></div>'+
+      '<div class="b1" data-action="camera" role="button">'+icon("compass")+'Navigieren (Schritt für Schritt)</div>'+
+      dirsBlock()+'</div>';
+  }
   if(!state.gate){
     return '<div class="list" style="'+inner+'"><button class="stopcard" type="button" data-action="target"><span class="iconbox">'+icon("plane")+'</span>'+
       '<span class="grow"><span class="t">Reise vorher planen</span><span class="t2">Anschluss hinzufügen — Bordkarte scannen oder Gate eingeben</span></span>'+
@@ -784,31 +1005,54 @@ function itineraryBlock(){
   return '<div class="stack"><div class="sect">Zeitplan</div><div class="itin">'+rows.join("")+'</div></div>';
 }
 function routeLengthMeters(){
-  const pts=routePoints(selectedPath()); let d=0;
+  const pts=routePoints(routePathWithStops()); let d=0;
   for(let i=0;i<pts.length-1;i++) d+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y);
   return Math.max(60,Math.round(d*METERS_PER_UNIT/10)*10);
 }
 function levelLabel(){ return "Ebene 2 · Pier"; }
+function placeLevel(p){ return p.y<=420?"Ebene 2 · Pier":(p.y>=780?"Ebene 0 · Verkehr":"Ebene 1"); }
+function placeLevelShort(p){ return p.y<=420?"Ebene 2":(p.y>=780?"Ebene 0":"Ebene 1"); }
 function navVerb(ic){ return ic==="turn"?"rechts abbiegen":(ic==="escalator"||ic==="up")?"bis zur Rolltreppe":"geradeaus"; }
+function nextStopLabel(){ if(state.dest){ const d=points.find(x=>x.id===state.dest); if(d) return d.label; } const s=state.stops[0]; return s? s.label : ("Gate "+(state.gate??"B12")); }
+function arrivalTime(){ const dp=state.dest?points.find(x=>x.id===state.dest):null; const mins=dp?Math.max(1,Math.ceil(destDistance(dp)/70)):walkingMinutes(); const d=new Date(Date.now()+mins*60000); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function destDistance(p){ const d=Math.abs(p.x-520)+Math.abs(p.y-620); return Math.max(60,Math.round(d*METERS_PER_UNIT/10)*10); }
+function destSteps(p){ const t=destDistance(p); return [
+  {ic:"flag", t:"Start in der Abflughalle", s:"Ebene 1 · vor der Sicherheitskontrolle", m:Math.round(t*0.85/10)*10},
+  {ic:"walk", t:"Richtung "+p.label, s:p.crowd+" · Ausschilderung folgen", m:Math.round(t*0.45/10)*10},
+  {ic:p.type, t:p.label+" erreicht", s:placeLevel(p), m:0, dest:true}
+]; }
 function navSteps(){
+  if(state.dest){ const p=points.find(x=>x.id===state.dest); if(p) return destSteps(p); }
   if(!state.gate) return [];
-  const gate=state.gate, total=routeLengthMeters(), stopTxt=state.stops.length?("Zwischenstopp: "+state.stops.map(s=>s.label).join(", ")):("Richtung Gate "+gate);
-  const lift=state.mode==="stepFree";
-  return [
+  const gate=state.gate, total=routeLengthMeters(), lift=state.mode==="stepFree";
+  const steps=[
     {ic:"flag", t:"Start in der Abflughalle", s:"Ebene 1 · vor der Sicherheitskontrolle", m:Math.round(total*0.9/10)*10},
     {ic:"walk", t:"Geradeaus zur Sicherheitskontrolle", s:"Airport Plaza", m:Math.round(total*0.6/10)*10},
-    {ic:lift?"up":"escalator", t:lift?"Mit dem Aufzug hoch":"Rolltreppe hoch", s:"Wechsel auf Ebene 2 (Pier)", m:Math.round(total*0.35/10)*10},
-    {ic:"turn", t:"Rechts abbiegen, Ausschilderung folgen", s:stopTxt, m:Math.round(total*0.2/10)*10},
-    {ic:"pin", t:"Gate "+gate+" erreicht", s:"Ebene 2 · Boarding", m:0}
+    {ic:lift?"up":"escalator", t:lift?"Mit dem Aufzug hoch":"Rolltreppe hoch", s:"Wechsel auf Ebene 2 (Pier)", m:Math.round(total*0.35/10)*10}
   ];
+  if(state.robot) steps.push({ic:"robot", t:"Treffpunkt: Info-Schalter B", s:ROBOTS[state.robot].name+" · in ca. 4 Min.", m:Math.round(total*0.9/10)*10, meet:true});
+  if(state.stops.length){
+    steps.push({ic:"turn", t:"Richtung "+state.stops[0].label+" abbiegen", s:"Erster Zwischenstopp", m:Math.round(total*0.25/10)*10});
+    state.stops.forEach((place,idx)=>{
+      steps.push({ic:place.type, t:"Zwischenstopp: "+place.label, s:"+"+place.minutes+" Min. Umweg"+(place.coupon?" · Coupon "+place.coupon:""), m:40, stop:true});
+      const next=state.stops[idx+1];
+      if(next) steps.push({ic:"turn", t:"Weiter zu "+next.label, s:"Nächster Zwischenstopp", m:Math.round(total*0.15/10)*10});
+    });
+    steps.push({ic:"turn", t:"Zurück auf den Weg", s:"Ausschilderung Gate "+gate+" folgen", m:Math.round(total*0.15/10)*10});
+  } else {
+    steps.push({ic:"turn", t:"Rechts abbiegen, Ausschilderung folgen", s:"Richtung Gate "+gate, m:Math.round(total*0.2/10)*10});
+  }
+  steps.push({ic:"pin", t:"Gate "+gate+" erreicht", s:"Ebene 2 · Boarding", m:0});
+  return steps;
 }
 function dirsBlock(){
   const steps=navSteps(); if(!steps.length) return "";
   return '<div class="stack"><div class="sect">Wegbeschreibung</div><div class="dirs">'+
-    steps.map(step=>'<div class="dir"><span class="ic">'+icon(step.ic)+'</span><span class="grow"><span class="t">'+step.t+'</span><span class="t2">'+step.s+'</span></span>'+
+    steps.map(step=>'<div class="dir'+(step.stop?" stop":"")+(step.meet?" meet":"")+'"><span class="ic">'+icon(step.ic)+'</span><span class="grow"><span class="t">'+step.t+'</span><span class="t2">'+step.s+'</span></span>'+
       (step.m>0?'<span class="dist">noch '+step.m+' m</span>':"")+'</div>').join("")+'</div></div>';
 }
 function catSection(){
+  if(state.dest) return "";
   if(!state.filter) return "";
   const list=points.filter(place=>place.type===state.filter);
   return '<div class="stack"><div class="rowl"><div class="sect grow">'+TYPE_LABEL[state.filter]+' · '+list.length+' Orte</div>'+
@@ -850,24 +1094,28 @@ function tripStopsBlock(f){
 }
 function tripScreen(){
   const list=state.flights;
-  return '<div class="page"><div class="wrap">'+head("Reise","Anschlüsse speichern und den Umstieg vorab planen.")+
-    (state.notice?'<p class="notice" role="status">'+state.notice+'</p>':"")+
-    (list.length?
-      '<div class="stack">'+list.map(flightCard).join("")+'</div>'+
-      (robotAvailable()?'<section class="card" style="margin-top:12px"><div class="rowl"><img src="'+logo+'" alt="" style="width:52px">'+
+  const robotSection = robotAvailable() ? '<section class="card" style="margin-top:12px"><div class="rowl"><img src="'+logo+'" alt="" style="width:52px">'+
       '<div class="grow"><div class="t">Roboter zum Gate</div><div class="t2">Begleitroboter oder Gepäckroboter — je nach Bedarf.</div></div>'+
-      '<button class="b2" type="button" data-action="trip-robot">Rufen</button></div></section>':"")+
-      (list.length<MAX_FLIGHTS?
-        '<section class="card" style="margin-top:12px"><div><div class="t">Weiteren Flug hinzufügen</div>'+
+      '<button class="b2" type="button" data-action="trip-robot">Rufen</button></div></section>' : "";
+  let addSection="";
+  if(list.length){
+    addSection = (list.length<MAX_FLIGHTS)
+      ? '<section class="card" style="margin-top:12px"><div><div class="t">Weiteren Flug hinzufügen</div>'+
         '<div class="t2">Noch '+(MAX_FLIGHTS-list.length)+' von '+MAX_FLIGHTS+' Plätzen frei — verschwindet automatisch bei Ankunft.</div></div>'+
         '<button class="b2" type="button" data-action="target" style="width:100%">'+icon("plane")+'Anschluss hinzufügen</button>'+
         '<button class="b3" type="button" data-action="manual" style="width:100%">Flug manuell hinzufügen</button></section>'
-        :'<p class="notice" style="margin-top:12px">Mehr als '+MAX_FLIGHTS+' Anschlüsse passen in diese Demo nicht.</p>')
-      :
-      '<section class="card"><div class="t">Dein nächster Anschluss</div>'+
+      : '<p class="notice" style="margin-top:12px">Mehr als '+MAX_FLIGHTS+' Anschlüsse passen in diese Demo nicht.</p>';
+  } else {
+    addSection = '<section class="card" style="margin-top:12px"><div class="t">Dein nächster Anschluss</div>'+
       '<div class="t2">Füge deinen Anschluss hinzu — Gate, Boardingzeit und Route auf einen Blick.</div>'+
       '<div class="b1" data-action="target" role="button">'+icon("plane")+'Anschluss hinzufügen</div>'+
-      '<button class="b3" type="button" data-action="manual">Flug manuell hinzufügen</button></section>')+
+      '<button class="b3" type="button" data-action="manual">Flug manuell hinzufügen</button></section>';
+  }
+  return '<div class="page"><div class="wrap">'+head("Reise","Anschlüsse speichern und den Umstieg vorab planen.")+
+    (state.notice?'<p class="notice" role="status">'+state.notice+'</p>':"")+
+    (list.length?'<div class="stack">'+list.map(flightCard).join("")+'</div>':"")+
+    robotSection+
+    addSection+
   '</div></div>';
 }
 function matchesTerm(place,term){
@@ -914,11 +1162,9 @@ function welcomeView(){
   return '<div class="onboard">'+
     '<div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Gate2Gate</span></div>'+
     '<div class="ob-hero"><div class="wave">👋</div><h1>Hey</h1>'+
-      '<p class="t2">Deine Reise beginnt zu Hause. Möchtest du deinen Umstieg in Ruhe vorplanen — oder bist du schon am Flughafen?</p></div>'+
+      '<p class="t2">Deine Reise beginnt hier. Plane deinen Umstieg Schritt für Schritt — wir begleiten dich zum Gate.</p></div>'+
     '<div class="ob-actions">'+
-      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise vorher planen</div>'+
-      '<button class="b2" type="button" data-action="welcome-here" style="width:100%">'+icon("map")+'Ich bin schon am Flughafen</button>'+
-      '<button class="b3" type="button" data-action="locate" style="width:100%">Standort prüfen</button>'+
+      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise planen</div>'+
       '<button class="b3 alone" type="button" data-action="welcome-later">Ich möchte die App alleine entdecken</button>'+
     '</div></div>';
 }
@@ -933,14 +1179,185 @@ function targetView(){
       '<button class="b3 alone" type="button" data-action="close">Abbrechen</button>'+
     '</div></div>';
 }
-function cameraView(){
+function guideDots(n,cur){ return '<div class="gdots">'+Array.from({length:n},(_,i)=>'<span class="'+(i===cur?"on":"")+'"></span>').join("")+'</div>'; }
+function guideSeq(){
+  const s=["route","stops"];
+  if(needProfilePrompt()) s.push("profile");
+  if(robotAvailable()) s.push("robot");
+  s.push("ready");
+  return s;
+}
+function needProfilePrompt(){ return state.tripSource==="manual" && !state.profile.ageVerified; }
+function gopt(kind,val,iconName,title,sub,meta,on){
+  return '<button class="gopt'+(on?" on":"")+'" type="button" data-action="guide-pick" data-kind="'+kind+'" data-val="'+val+'">'+
+    '<span class="gi">'+icon(iconName)+'</span><span class="gt"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':"")+'</span>'+
+    (meta?'<span class="gm">'+meta+'</span>':"")+'<span class="tick">'+(on?icon("check"):"")+'</span></button>';
+}
+function gstopCard(p){
+  const on=state.stops.some(s=>s.id===p.id);
+  return '<button class="gopt'+(on?" on":"")+'" type="button" data-action="guide-pick" data-kind="stop" data-val="'+p.id+'">'+
+    '<span class="gi">'+icon(p.type)+'</span><span class="gt"><b>'+p.label+'</b>'+
+      '<small>'+(p.product?(p.product+" · "+p.price.toFixed(2).replace(".",",")+" €"):p.crowd)+'</small>'+
+      (p.coupon?'<small class="gcoupon">🎟 10 % mit '+p.coupon+'</small>':'')+
+    '</span><span class="gm">+'+p.minutes+' Min</span><span class="tick">'+(on?icon("check"):"")+'</span></button>';
+}
+function guideNextKey(){
+  if(state.gstep==="route"){ syncLuggageStop(); return "stops"; }
+  if(state.gstep==="stops"){ state.gStopMore=false; state.gStopCat="all"; return needProfilePrompt() ? "profile" : (robotAvailable() ? "robot" : "ready"); }
+  if(state.gstep==="profile") return robotAvailable() ? "robot" : "ready";
+  if(state.gstep==="robot") return "ready";
+  return null;
+}
+function guideView(compact){
   const gate=state.gate??"B12";
+  const mFast=minutesFor("fast"), mQuiet=minutesFor("quiet"), mStep=minutesFor("stepFree");
+  const seq=guideSeq(); const n=seq.length; const idx=Math.max(0,seq.indexOf(state.gstep));
+  const kind=state.gstep;
+  const head='<div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx);
+  const act=o=>'<div class="ob-actions">'+o+'</div>';
+  if(kind==="route"){
+    return '<div class="onboard">'+head+
+      '<div class="ob-hero"><h1>Dein Weg zu Gate '+gate+'</h1><p class="t2">Ich führe dich Schritt für Schritt. Womit möchtest du gehen?</p></div>'+
+      act(
+        gopt("route","fast","walk","Schnell","Schnellster Weg",mFast+" Min",state.mode==="fast")+
+        gopt("route","stepFree","pin","Barrierefrei","Ohne Treppen, mit Aufzug",mStep+" Min",state.mode==="stepFree")+
+        gopt("route","quiet","chill","Ruhiger","Weniger Trubel",mQuiet+" Min",state.mode==="quiet")+
+        (compact?"":'<button class="b3 alone" type="button" data-action="guide-exit">Überspringen — nur die Karte zeigen</button>')
+      )+'</div>';
+  }
+  if(kind==="stops"){
+    const more=Boolean(state.gStopMore);
+    if(!more){
+      const nearByType=t=>points.filter(p=>p.type===t).map(p=>({p,d:routeDistance(p)})).sort((a,b)=>a.d-b.d).map(x=>x.p)[0]||null;
+      const picks=[...state.stops];
+      [nearByType("wc"),nearByType("coffee")].filter(Boolean).forEach(p=>{ if(!picks.some(s=>s.id===p.id)) picks.push(p); });
+      const rec=picks.slice(0,3);
+      return '<div class="onboard">'+head+
+        '<div class="ob-hero"><h1>Unterwegs etwas einlegen?</h1><p class="t2">Zwei Vorschläge auf deinem Weg zu Gate '+gate+' — das nächste WC und der nächste Essensort. Oder such selbst.</p></div>'+
+        act(
+          rec.map(gstopCard).join("")+
+          '<button class="b2" type="button" data-action="guide-more-stops">'+icon("search")+'Mehr suchen</button>'+
+          '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'
+        )+'</div>';
+    }
+    const cat=state.gStopCat||"all";
+    const pool=stopPool(cat);
+    const list=pool.map(p=>({p,d:routeDistance(p)})).filter(x=>Number.isFinite(x.d)).sort((a,b)=>a.d-b.d).map(x=>x.p);
+    const tabs=[["all","Alle"],["wc","WC"],["coffee","Essen & Trinken"],["shop","Shops"]];
+    return '<div class="gscreen">'+
+      '<div class="gs-head"><div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx)+
+        '<div class="gs-title">Unterwegs etwas einlegen?</div>'+
+        '<div class="gs-sub">Diese Orte liegen auf deinem Weg zu Gate '+gate+'. Tippe zum Ergänzen — Coupons inklusive.</div>'+
+        '<div class="gtabbar">'+tabs.map(([id,t])=>'<button type="button" aria-pressed="'+(cat===id)+'" data-action="guide-cat" data-val="'+id+'">'+t+'</button>').join("")+'</div>'+
+      '</div>'+
+      '<div class="gs-scroll">'+
+        (list.length?list.slice(0,20).map(gstopCard).join(""):'<p class="t2" style="text-align:center">Hier ist gerade nichts in Reichweite.</p>')+
+      '</div>'+
+      '<div class="gs-foot">'+
+        '<button class="b3 alone" type="button" data-action="guide-less-stops">Weniger anzeigen</button>'+
+        '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'+
+      '</div></div>';
+  }
+  if(kind==="profile"){
+    const c=state.profile.conditions;
+    const ic={stepFree:"pin",time:"clock",luggage:"cart",kids:"walk",calm:"chill",alter:"clock"};
+    if(!state.gProfileForm){
+      return '<div class="onboard">'+head+
+        '<div class="ob-hero"><h1>Profil vervollständigen</h1><p class="t2">Verifiziere dich per Ausweis und sichere dir Vorteile wie einen Roboter zum Gate. Freiwillig — sonst geht es direkt weiter.</p></div>'+
+        act(
+          kv("robot","Roboter-Empfehlung, wenn sie dir hilft")+
+          kv("walk","Personalisierte, ruhigere Route")+
+          kv("clock","Mehr Zeit automatisch eingeplant")+
+          kv("ticket","Coupons auf deinem Weg")+
+          '<button class="b1" type="button" data-action="guide-profile-open">'+icon("user")+'Profil ausfüllen</button>'+
+          '<button class="b3 alone" type="button" data-action="guide-next">Ohne personalisierte Vorteile weiter</button>'
+        )+'</div>';
+    }
+    const age=ageFromYear(state.profile.birthYear);
+    return '<div class="gscreen">'+
+      '<div class="gs-head"><div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx)+
+        '<div class="gs-title">Dein Profil</div>'+
+        '<div class="gs-sub">Per Ausweis verifizieren — dann planen wir passend und du sicherst dir Vorteile.</div>'+
+      '</div>'+
+      '<div class="gs-scroll">'+
+        iosHead()+
+        '<div class="lhead">Person</div>'+
+        '<div class="iolist"><div class="li"><span class="grow"><b>Name</b></span><input id="g-name" class="iosin" value="'+escAttr(state.profile.name)+'" placeholder="Optional"></div></div>'+
+        '<div class="lhead">Verifizierung</div>'+
+        '<div class="iolist">'+
+          liRow("guide-scan-perso","user","#0a84ff","Personalausweis",(state.profile.ageVerified?("Alter "+(age??"—")+" · Geschlecht "+(state.profile.gender||"—")):"Verifiziert Alter & Geschlecht"),state.profile.ageVerified)+
+          liRow("guide-scan-disability","pin","#34c759","Behindertenausweis",(state.profile.disabilityVerified?"Merkzeichen G · barrierefrei Standard":"Liest eine Gehbehinderung automatisch"),state.profile.disabilityVerified)+
+        '</div>'+
+        '<div class="lfoot">Verifizierte Angaben nutzen wir, um deinen Weg anzupassen. Es bleibt alles auf diesem Gerät.</div>'+
+        '<div class="lhead">Deine Vorteile</div>'+
+        benefitsList()+
+      '</div>'+
+      '<div class="gs-foot">'+
+        '<button class="b1" type="button" data-action="guide-next">Fertig — weiter</button>'+
+        '<button class="b3 alone" type="button" data-action="guide-profile-back">Zurück</button>'+
+      '</div></div>';
+  }
+  if(kind==="robot"){
+    const c=state.profile.conditions;
+    const why=[];
+    if(c.includes("alter")) why.push("ein Alter über 60");
+    if(c.includes("kids")) why.push("Kinder auf der Reise");
+    if(c.includes("stepFree")) why.push("ein barrierefreier Weg");
+    const sub=why.length ? ("Auf deiner Reise gibt es "+why.join(", ")+" — möchtest du Unterstützung?") : ("Wir schicken dir einen Roboter zum Gate "+gate+". Tippe zum Auswählen.");
+    return '<div class="onboard">'+head+
+      '<div class="ob-hero"><h1>Brauchst du Unterstützung?</h1><p class="t2">'+sub+'</p></div>'+
+      act(
+        gopt("robot","guide","robot",ROBOTS.guide.name,"Begleitet dich zum Gate",(robotAvailable()&&!needsBarrierFree()?"Empfohlen":""),state.robot==="guide")+
+        gopt("robot","porter","cart",ROBOTS.porter.name,"Begleitet und trägt dein Gepäck",(robotAvailable()&&needsBarrierFree()?"Empfohlen":""),state.robot==="porter")+
+        gopt("robot","none","walk","Ohne Roboter","Ich gehe alleine","",!state.robot)
+      )+'</div>';
+  }
+  const stops=state.stops.length;
+  const first=String(state.profile.name||"").trim().split(/\s+/)[0];
+  const readySub = state.robot
+    ? ("Du triffst dich am Treffpunkt (Info-Schalter B) mit deinem "+ROBOTS[state.robot].name+".")
+    : "Ziel, Weg und Extras stehen. Ich bringe dich jetzt zum Gate.";
+  return '<div class="onboard">'+head+
+    '<div class="ob-hero"><h1>Alles bereit'+(first?", "+first:"")+' 🎉</h1><p class="t2">'+readySub+'</p></div>'+
+    act(
+      kv("pin","Ziel: Gate "+gate)+
+      kv("walk",({fast:"Schneller Weg",stepFree:"Barrierefreier Weg",quiet:"Ruhiger Weg"})[state.mode]+" · "+({fast:mFast,stepFree:mStep,quiet:mQuiet})[state.mode]+" Min")+
+      (stops?kv("shop",stops+" Zwischenstopp"+(stops>1?"s":"")):"")+
+      (state.profile.conditions.includes("luggage")?kv("cart","Tipp: Der nächste Gepäckwagen (T1) steht auf deinem Weg."):"")+
+      kv("robot",state.robot?ROBOTS[state.robot].name:"Ohne Roboter")+
+      '<button class="b1" type="button" data-action="guide-start">'+icon("plane")+'Navigation starten</button>'
+    )+'</div>';
+}
+function handleGuide(action,control){
+  const kind=control?control.dataset.kind:null, val=control?control.dataset.val:null;
+  if(action==="guide-open"){ state.gstep="route"; state.dialog=null; return; }
+  if(action==="guide-pick"){
+    if(kind==="route"){ state.mode=val; state.gstep=guideNextKey(); return; }
+    if(kind==="need"){ const list=state.profile.conditions; const at=list.indexOf(val); if(at>=0) list.splice(at,1); else list.push(val); saveProfile(); syncLuggageStop(); if(needsBarrierFree()) state.mode="stepFree"; return; }
+    if(kind==="stop"){ const p=points.find(x=>x.id===val); if(p){ state.stops.some(s=>s.id===val) ? removeStop(val) : addStop(p); } return; }
+    if(kind==="robot"){ state.robotTouched=true; state.robot = val==="none" ? null : val; state.gstep=guideNextKey(); return; }
+  }
+  if(action==="guide-next"){ if(state.gstep==="profile"){ saveProfile(); state.gProfileForm=false; } const nx=guideNextKey(); if(nx==="robot" && !state.robotTouched && robotAvailable()) state.robot=recommendRobot(); state.gstep=nx; return; }
+  if(action==="guide-profile-open"){ state.gProfileForm=true; return; }
+  if(action==="guide-profile-back"){ state.gProfileForm=false; return; }
+  if(action==="guide-scan-perso"){ scanId(); return; }
+  if(action==="guide-scan-disability"){ scanDisability(); return; }
+  if(action==="guide-more-stops"){ state.gStopMore=true; state.gStopCat="all"; return; }
+  if(action==="guide-less-stops"){ state.gStopMore=false; return; }
+  if(action==="guide-cat"){ state.gStopCat=control.dataset.val; return; }
+  if(action==="guide-start"){ markGuided(); state.gstep=null; state.guideStarted=true; state.active=true; state.sheet="mid"; state.tab="map"; state.dialog=null; return; }
+  if(action==="guide-exit"){ markGuided(); state.gstep=null; state.guideStarted=true; return; }
+}
+function cameraView(){
+  const destPlace=state.dest?points.find(x=>x.id===state.dest):null;
+  const gate=state.gate??"B12";
+  const goalLabel=destPlace?(destPlace.label+" · "+placeLevel(destPlace)):("Gate "+gate+" · "+levelLabel());
   const steps=navSteps();
   const next=steps[0]??{ic:"walk",t:"Geradeaus",s:"",m:100};
   const after=steps[1];
   return '<div class="navview" style="background-image:linear-gradient(#0d1424b8,#0d142480),url('+terminalPhoto+')">'+
     '<div class="top"><button class="back" type="button" data-action="close" aria-label="Zurück">'+icon("back")+'</button>'+
-    '<span class="goal">Gate '+gate+' · '+levelLabel()+'</span></div>'+
+    '<span class="goal">'+goalLabel+'</span></div>'+
     '<div class="navcard"><span class="ni">'+icon(next.ic)+'</span><span class="grow">'+
       '<span class="big">Noch '+(next.m||100)+' m '+navVerb(next.ic)+'</span>'+
       '<span class="sm">'+(after?("Danach: "+after.t):("Ziel erreicht · Ebene 2"))+'</span></span></div>'+
@@ -948,8 +1365,9 @@ function cameraView(){
       '<path d="M60 195V72" stroke="#0a5aff" stroke-width="16" stroke-linecap="round" fill="none"/>'+
       '<path d="M60 72 34 102M60 72l26 30" stroke="#0a5aff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
       '<circle cx="60" cy="195" r="20" fill="#0a5aff" opacity=".18"/><circle cx="60" cy="195" r="9" fill="#0a5aff"/></svg></div>'+
-    '<div class="navfoot"><span class="level">'+icon("escalator")+'Ebene 2</span><span class="grow">'+
-      '<span class="t">'+next.t+'</span><span class="t2">'+(after?("Danach: "+after.t):"Gleich am Gate")+'</span></span></div>'+
+    '<div class="navfoot"><span class="level">'+icon("escalator")+(destPlace?placeLevelShort(destPlace):"Ebene 2")+'</span><span class="grow">'+
+      '<span class="t">'+next.t+'</span><span class="t2">Nächster Stopp: '+nextStopLabel()+'</span></span>'+
+      '<span class="eta"><b>'+arrivalTime()+'</b><small>Ankunft</small></span></div>'+
     '</div>';
 }
 function dialogContent(){
@@ -984,9 +1402,13 @@ function dialogContent(){
     }
     case "scan": return ["Bordkarte scannen",'<div class="scanbox">'+icon("scan")+'</div><p class="t2">Simulierter Scan für die Demo. Es wird keine Kamera geöffnet.</p>'+
       '<div class="b1" data-action="scan-result" role="button">Demo-Bordkarte scannen</div>'];
-    case "scan-result": { const next=demoFlights.find(f=>!state.flights.some(x=>x.no===f.no)) ?? demoFlights[0];
+    case "scan-result": { const next=nextScanFlight(); const pax=next.pax||{}; const age=ageFromYear(pax.birthYear); const hints=[];
+      if(age!=null && age<18) hints.push("unter 18"); if(age!=null && age>60) hints.push("über 60");
       return ["Bordkarte erkannt",'<div class="strip"><span class="iconbox">'+icon("plane")+'</span><div class="grow"><div class="t">'+next.no+' · '+next.from+'</div><div class="t2">Gate '+next.gate+' · Boarding '+next.boarding+'</div></div></div>'+
-        '<div class="b1" data-action="save-scan" role="button">Flug speichern</div>']; }
+        (pax.name?'<div class="strip"><span class="iconbox">'+icon("user")+'</span><div class="grow"><div class="t">'+pax.name+'</div><div class="t2">'+(age!=null?("Alter "+age):"")+(hints.length?(" · "+hints.join(" · ")):"")+'</div></div></div>':"")+
+        '<div class="t2">Diese Daten übernehmen wir automatisch ins Profil. Du kannst weitere Bordkarten scannen — z. B. die der Kinder.</div>'+
+        '<div class="b1" data-action="save-scan" role="button">Flug speichern &amp; weiter</div>'+
+        '<button class="b2" type="button" data-action="scan-more" style="width:100%">'+icon("scan")+'Weitere Bordkarte scannen</button>']; }
     case "manual": { const names=demoFlights.map(f=>f.no).join(", ");
       return ["Flug hinzufügen",'<form id="manual-form" class="stack"><label class="field">Flugnummer<input name="flight" placeholder="LH 2055" required></label>'+
         '<div class="t2">Demo-Flüge: '+names+'</div><p id="manual-error" class="notice err" role="status" hidden>Diesen Flug kennt die Demo nicht. Probier: '+names+'.</p>'+
@@ -1018,19 +1440,8 @@ function dialogContent(){
         '<div class="t2">Demo-Gates: B4, B7, B12.</div><p id="gate-error" class="notice err" role="status" hidden>Dieses Gate kennt die Demo nicht. Probier B4, B7 oder B12.</p>'+
         '<button class="b1" type="submit">Übernehmen</button></form>'];
     }
-    case "welcome": return ["Hey 👋",
-      '<div class="t2">Schön, dass du da bist. Möchtest du deine Reise vorab in Ruhe planen — oder bist du schon am Flughafen?</div>'+
-      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise vorher planen</div>'+
-      '<button class="b2" type="button" data-action="welcome-here" style="width:100%">'+icon("map")+'Ich bin schon am Flughafen</button>'+
-      '<button class="b3" type="button" data-action="locate" style="width:100%">Standort prüfen</button>'];
-    case "faraway": return ["Du bist noch zu Hause",
-      '<div class="t2">Ich sehe, du bist nicht am Flughafen. Möchtest du deine Reise schon vorbereiten?</div>'+
-      '<div class="b1" data-action="faraway-plan" role="button">Reise vorbereiten</div>'+
-      '<button class="b3" type="button" data-action="welcome-later" style="width:100%">Später</button>'];
-    case "atAirport": return ["Du bist am Flughafen",
-      '<div class="t2">Dann kann es losgehen — scanne deine Bordkarte oder gib dein Gate ein.</div>'+
-      '<div class="b1" data-action="target" role="button">'+icon("scan")+'Anschluss hinzufügen</div>'+
-      '<button class="b3" type="button" data-action="welcome-later" style="width:100%">Später</button>'];
+    case "welcome": return ["Reisebegleiter",
+      '<button class="stopcard" type="button" data-action="welcome-plan"><span class="iconbox">'+icon("plane")+'</span><span class="grow"><span class="t">Reise vorher planen</span><span class="t2">Anschluss hinzufügen — Bordkarte scannen oder Gate</span></span><span class="plus">Loslegen</span></button>'];
     case "target": return ["Reise hinzufügen",
       '<div class="t2">Wie möchtest du deinen Anschluss hinzufügen?</div>'+
       '<div class="b1" data-action="scan" role="button">'+icon("scan")+'Bordkarte scannen</div>'+
@@ -1045,18 +1456,26 @@ function dialogContent(){
         '<div class="t2">'+p.crowd+' · +'+p.minutes+' Min. Umweg</div>'+
         (placeLine(p)?'<div class="t">'+placeLine(p)+'</div>':"")+
         (p.coupon?'<div class="strip"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+p.coupon+'</div><div class="t2">10 % Coupon für den Pitch</div></div></div>':"")+
-        (state.gate?'<div class="b1" data-action="add-place" role="button">+ Stopp hinzufügen</div>':'<p class="t2">Wähle ein Gate, um den Ort als Zwischenstopp hinzuzufügen.</p>')+
+        (state.gate
+          ? '<div class="b1" data-action="add-place" role="button">+ Als Zwischenstopp hinzufügen</div>'
+          : '<div class="b1" data-action="nav-place" role="button">'+icon("compass")+'Navigation starten</div><p class="t2">Noch keine Reise geplant — starte die Navigation direkt zu diesem Ort.</p>')+
         '<button class="b2" type="button" data-action="show-'+p.id+'" style="width:100%">Auf Karte zeigen</button>'];
     }
     case "coupon": return ["10 % Coupon",'<p class="t">'+state.item.label+'</p><div class="strip"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+state.item.coupon+'</div><div class="t2">Beispielcode für den Pitch</div></div></div>'+
       '<button class="b2" type="button" data-action="show-'+state.item.id+'" style="width:100%">Auf Karte zeigen</button>'];
     case "login": {
       return ["Anmelden & Profil",
-        '<p class="t2">Melde dich an und hinterlege, was wir für deinen Weg wissen sollen. In dieser Demo bleibt alles lokal im Browser gespeichert.</p>'+
+        iosHead()+
         '<form id="profile-form" class="stack">'+
-          '<label class="field">Name<input name="name" value="'+escAttr(state.profile.name)+'" placeholder="Dein Name" autocomplete="name"></label>'+
-          '<div class="sect">Auf mich trifft zu</div>'+
-          '<div class="condgrid">'+PROFILE_OPTS.map(o=>'<button class="cond" type="button" aria-pressed="'+(state.profile.conditions.includes(o.id))+'" data-action="cond-'+o.id+'"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">'+o.label+'</span><span class="t2">'+o.note+'</span></span></button>').join("")+'</div>'+
+          '<div class="iolist"><div class="li"><span class="grow"><b>Name</b></span><input name="name" class="iosin" value="'+escAttr(state.profile.name)+'" placeholder="Optional"></div></div>'+
+          '<div class="lhead">Verifizierung</div>'+
+          '<div class="iolist">'+
+            liRow("verify-age-top","user","#0a84ff","Personalausweis",(state.profile.ageVerified?("Alter "+(ageFromYear(state.profile.birthYear)??"—")+" · Geschlecht "+(state.profile.gender||"—")):"Verifiziert Alter & Geschlecht"),state.profile.ageVerified)+
+            liRow("verify-disability-top","pin","#34c759","Behindertenausweis",(state.profile.disabilityVerified?"Merkzeichen G · barrierefrei Standard":"Liest eine Gehbehinderung automatisch"),state.profile.disabilityVerified)+
+          '</div>'+
+          '<div class="lfoot">Verifizierte Angaben nutzen wir, um deinen Weg anzupassen.</div>'+
+          '<div class="lhead">Deine Vorteile</div>'+
+          benefitsList()+
           '<button class="b1" type="submit">Speichern</button>'+
         '</form>'+
         '<button class="b3" type="button" data-action="welcome-open" style="width:100%">Reisebegleiter erneut zeigen</button>'+
@@ -1065,21 +1484,35 @@ function dialogContent(){
   }
 }
 function render(){
+  const addFlow=["welcome","target","scan","scan-result","manual","gateinput"];
+  if(state.guided && !state.guideStarted && !state.active && !state.arrived && !addFlow.includes(state.dialog)){
+    if(!state.gate && state.flights.length){ state.gate=state.flights[0].gate; state.tab="map"; state.stops=[]; }
+    if(state.gate){ state.gstep="route"; state.guideStarted=true; state.dialog=null; }
+  }
+  const guide=state.guided && state.gstep!==null;
+  const repeat=state.guideDone;
+  const inlineize=html=>html.replace('<div class="onboard">','<div class="onboard inline">').replace('<div class="gscreen">','<div class="gscreen inline">');
   screen.innerHTML={map:mapScreen,trip:tripScreen,discover:discoverScreen}[state.tab]();
   tabs.innerHTML=[["map","Karte","map"],["trip","Reise","plane"],["discover","Entdecken","compass"]]
     .map(([id,label,symbol])=>'<button type="button" data-action="tab-'+id+'" '+(state.tab===id?'aria-current="page"':'')+'>'+icon(symbol)+label+'</button>').join("");
-  const full=state.dialog==="camera" || state.dialog==="welcome" || state.dialog==="target";
-  overlay.classList.toggle("full",full);
-  if(state.dialog){
-    if(state.dialog==="welcome"){ overlay.innerHTML='<article>'+welcomeView()+'</article>'; }
-    else if(state.dialog==="target"){ overlay.innerHTML='<article>'+targetView()+'</article>'; }
-    else if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
-    else {
-      const [title,body]=dialogContent();
-      overlay.innerHTML='<article><div class="grab"></div><div class="rowl"><h2 id="dialog-title" class="grow">'+title+'</h2>'+
-        '<button type="button" data-action="close" aria-label="Schließen" style="color:#6b7a90;width:34px;height:34px;display:grid;place-items:center">'+icon("x")+'</button></div>'+body+'</article>';
-    }
-    if(!overlay.open) overlay.showModal();
+  const full=!repeat && (guide || state.dialog==="welcome" || state.dialog==="target" || state.dialog==="camera");
+  overlay.classList.toggle("full",!!full);
+  overlay.classList.toggle("frame",!full && (!!state.dialog || guide));
+  overlay.classList.toggle("win",repeat && (guide || (!!state.dialog && state.dialog!=="camera")));
+  const openOverlay=()=>{ if(!overlay.open) overlay.showModal(); };
+  if(guide){
+    overlay.innerHTML='<article>'+(repeat?'<div class="grab"></div>':'')+(repeat?inlineize(guideView(true)):guideView(false))+'</article>'; openOverlay();
+  } else if(state.dialog==="welcome"){
+    overlay.innerHTML= repeat ? ('<article><div class="grab"></div>'+inlineize(welcomeView())+'</article>') : ('<article>'+welcomeView()+'</article>'); openOverlay();
+  } else if(state.dialog==="target"){
+    overlay.innerHTML= repeat ? ('<article><div class="grab"></div>'+inlineize(targetView())+'</article>') : ('<article>'+targetView()+'</article>'); openOverlay();
+  } else if(state.dialog==="camera"){
+    overlay.innerHTML='<article>'+cameraView()+'</article>'; openOverlay();
+  } else if(state.dialog){
+    const [title,body]=dialogContent();
+    overlay.innerHTML='<article><div class="rowl"><h2 id="dialog-title" class="grow">'+title+'</h2>'+
+      '<button type="button" data-action="close" aria-label="Schließen" style="color:#6b7a90;width:34px;height:34px;display:grid;place-items:center">'+icon("x")+'</button></div>'+body+'</article>';
+    openOverlay();
   } else if(overlay.open) overlay.close();
   applySheet();
 }
@@ -1092,6 +1525,7 @@ document.addEventListener("click",event=>{
   const action=control.dataset.action;
   const [category,value]=action.split("-");
   state.notice="";
+  if(category==="guide"){ handleGuide(action,control); render(); return; }
   if(category==="tab"){ state.tab=value; if(value==="map" && !state.gate && state.flights.length) selectGate(state.flights[0].gate); }
   else if(category==="filter"){ state.filter = state.filter===value ? null : value; state.discover=state.filter??"coffee"; state.term=""; state.sheet="mid"; }
   else if(category==="cat"){ state.filter = value==="all" ? null : value; if(state.filter) state.discover=state.filter; state.dialog=null; }
@@ -1105,7 +1539,7 @@ document.addEventListener("click",event=>{
   else if(["open","show","coupon"].includes(category)){
     state.item=points.find(place=>place.id===value);
     if(!state.item) return;
-    if(category==="show"){ state.tab="map"; state.filter=state.item.type; state.dialog="place"; state.sheet="mid"; }
+    if(category==="show"){ state.dest=null; state.tab="map"; state.filter=state.item.type; state.dialog=null; state.sheet="mid"; }
     else state.dialog = category==="open" ? "place" : category;
   } else {
     switch(action){
@@ -1115,24 +1549,22 @@ document.addEventListener("click",event=>{
       case "scan": case "scan-result": case "manual": case "robot": case "camera": case "login": state.dialog=action; break;
       case "robot-scan": state.robotAfterTarget=true; state.dialog="scan"; break;
       case "gateinput": state.robotAfterTarget = state.dialog==="robot"; state.dialog="gateinput"; break;
-      case "confirm": addFlightByNo(state.pendingFlight?state.pendingFlight.no:demoFlights[0].no); state.scannedAt=Date.now(); if(state.robotAfterTarget){ state.robotAfterTarget=false; state.dialog="robot"; } break;
-      case "save-scan": addNextFlight(); state.scannedAt=Date.now(); if(state.robotAfterTarget){ state.robotAfterTarget=false; state.dialog="robot"; } break;
+      case "confirm": addFlightByNo(state.pendingFlight?state.pendingFlight.no:demoFlights[0].no); state.tripSource="scan"; state.scannedAt=Date.now(); if(state.robotAfterTarget){ state.robotAfterTarget=false; state.dialog="robot"; } break;
+      case "save-scan": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.tripSource="scan"; state.scannedAt=Date.now(); state.dialog=null; break; }
+      case "scan-more": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.tripSource="scan"; state.scannedAt=Date.now(); state.dialog="scan-result"; break; }
       case "just-gate": state.pending=false; state.pendingFlight=null; maybeTimeHint(); break;
       case "fast": case "quiet": case "stepFree": state.mode=action; break;
       case "add-place": addStop(state.item); state.dialog=null; break;
+      case "nav-place": state.dest=state.item.id; state.tab="map"; state.filter=state.item.type; state.dialog=null; state.sheet="mid"; break;
+      case "dest-clear": state.dest=null; break;
       case "start": if(robotAvailable() && !state.robot){ state.dialog="robotOffer"; } else { state.active=true; state.sheet="mid"; } break;
       case "start-anyway": state.dialog=null; state.active=true; state.sheet="mid"; break;
       case "target": state.dialog="target"; break;
       case "welcome-open": state.dialog="welcome"; break;
-      case "welcome-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; break;
-      case "welcome-here": markOnboarded(); state.tab="map"; state.dialog=null; break;
+      case "welcome-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; state.guideStarted=false; break;
       case "welcome-later": markOnboarded(); state.dialog=null; break;
-      case "faraway-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; break;
-      case "locate": {
-        if(!navigator.geolocation){ state.dialog="faraway"; break; }
-        navigator.geolocation.getCurrentPosition(pos=>{ state.dialog = distKm(pos.coords.latitude,pos.coords.longitude,53.6304,9.9886)>15 ? "faraway" : "atAirport"; render(); }, ()=>{ state.dialog="faraway"; render(); });
-        break;
-      }
+      case "verify-age-top": scanId(); break;
+      case "verify-disability-top": scanDisability(); break;
       case "trip-stops": { const f=state.flights.find(x=>x.no===control.dataset.flight); if(f){ if(state.gate!==f.gate) selectGate(f.gate); state.tab="trip"; state.dialog="stops"; } break; }
       case "edit-route": state.active=false; break;
       case "arrive": {
@@ -1168,11 +1600,14 @@ document.addEventListener("change",event=>{
   if(event.target.id==="sort"){ state.sort=event.target.value; render(); }
   if(event.target.id==="crowd"){ state.crowd=event.target.value; render(); }
 });
+document.addEventListener("input",event=>{
+  if(event.target.id==="g-name"){ state.profile.name=event.target.value; saveProfile(); }
+});
 document.addEventListener("submit",event=>{
   event.preventDefault();
   if(event.target.id==="gate-form"){
     const gate=String(new FormData(event.target).get("gate")??"").trim().toUpperCase().replace(/^GATE/,"").replace(/\s+/g,"");
-    if(Object.hasOwn(gates,gate)){ selectGate(gate,false); state.dialog = state.robotAfterTarget ? "robot" : null; state.robotAfterTarget=false; }
+    if(Object.hasOwn(gates,gate)){ state.tripSource="manual"; selectGate(gate,false); state.dialog = state.robotAfterTarget ? "robot" : null; state.robotAfterTarget=false; }
     else { document.querySelector("#gate-error").hidden=false; return; }
     render(); return;
   }
@@ -1192,12 +1627,14 @@ document.addEventListener("submit",event=>{
   if(event.target.id==="manual-form"){
     const flight=demoFlightByNo(value);
     if(!flight){ document.querySelector("#manual-error").hidden=false; return; }
+    state.tripSource="manual";
     addFlightByNo(flight.no);
   } else if(demoFlightByNo(value)){
+    state.tripSource="manual";
     selectGate(demoFlightByNo(value).gate,true);
   } else {
     const gate=value.replace(/^GATE/,"");
-    if(Object.hasOwn(gates,gate)) selectGate(gate,true);
+    if(Object.hasOwn(gates,gate)){ state.tripSource="manual"; selectGate(gate,true); }
     else {
       const hits=points.filter(place=>matchesTerm(place,raw));
       if(hits.length){ state.term=raw; state.discover=hits[0].type; state.tab="discover"; }

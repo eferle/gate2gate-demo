@@ -530,7 +530,7 @@ const state={
   tab:"map", gate:null, flights:readFlights(), pending:false, pendingFlight:null,
   mode:"fast", stops:[], active:false, arrived:false, robot:null,
   filter:null, discover:"coffee", crowd:"all", sort:"near", term:"", stopTab:"typical",
-  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false,
+  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false, tripSource:null,
   profile:readProfile(), scannedAt:0, robotAfterTarget:false, gProfileForm:false, robotTouched:false,
   onboarded:(function(){try{return localStorage.getItem("gate2gate-onboarded")==="1";}catch{return false;}})(),
   guideDone:(function(){try{return localStorage.getItem("gate2gate-guided")==="1";}catch{return false;}})(),
@@ -1138,11 +1138,12 @@ function targetView(){
 function guideDots(n,cur){ return '<div class="gdots">'+Array.from({length:n},(_,i)=>'<span class="'+(i===cur?"on":"")+'"></span>').join("")+'</div>'; }
 function guideSeq(){
   const s=["route","stops"];
-  if(!hasProfile() || state.gstep==="profile") s.push("profile");
+  if(needProfilePrompt()) s.push("profile");
   if(robotAvailable()) s.push("robot");
   s.push("ready");
   return s;
 }
+function needProfilePrompt(){ return state.tripSource==="manual" && !state.profile.ageVerified; }
 function gopt(kind,val,iconName,title,sub,meta,on){
   return '<button class="gopt'+(on?" on":"")+'" type="button" data-action="guide-pick" data-kind="'+kind+'" data-val="'+val+'">'+
     '<span class="gi">'+icon(iconName)+'</span><span class="gt"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':"")+'</span>'+
@@ -1158,7 +1159,7 @@ function gstopCard(p){
 }
 function guideNextKey(){
   if(state.gstep==="route"){ syncLuggageStop(); return "stops"; }
-  if(state.gstep==="stops"){ state.gStopMore=false; state.gStopCat="all"; return !hasProfile() ? "profile" : (robotAvailable() ? "robot" : "ready"); }
+  if(state.gstep==="stops"){ state.gStopMore=false; state.gStopCat="all"; return needProfilePrompt() ? "profile" : (robotAvailable() ? "robot" : "ready"); }
   if(state.gstep==="profile") return robotAvailable() ? "robot" : "ready";
   if(state.gstep==="robot") return "ready";
   return null;
@@ -1218,7 +1219,7 @@ function guideView(){
     const ic={stepFree:"pin",time:"clock",luggage:"cart",kids:"walk",calm:"chill",alter:"clock"};
     if(!state.gProfileForm){
       return '<div class="onboard">'+head+
-        '<div class="ob-hero"><h1>Mach deine Reise besser</h1><p class="t2">Gib an, was dir hilft, und verifiziere es per Ausweis — dann sichern wir dir Vorteile wie einen Roboter zum Gate. Freiwillig.</p></div>'+
+        '<div class="ob-hero"><h1>Profil vervollständigen</h1><p class="t2">Verifiziere dich per Ausweis und sichere dir Vorteile wie einen Roboter zum Gate. Freiwillig — sonst geht es direkt weiter.</p></div>'+
         act(
           kv("robot","Roboter-Empfehlung, wenn sie dir hilft")+
           kv("walk","Personalisierte, ruhigere Route")+
@@ -1391,11 +1392,14 @@ function dialogContent(){
         '<button class="b1" type="submit">Übernehmen</button></form>'];
     }
     case "welcome": return ["Reisebegleiter",
+      '<div class="grab"></div>'+
       '<button class="stopcard" type="button" data-action="welcome-plan"><span class="iconbox">'+icon("plane")+'</span><span class="grow"><span class="t">Reise vorher planen</span><span class="t2">Anschluss hinzufügen — Bordkarte scannen oder Gate</span></span><span class="plus">Loslegen</span></button>'];
     case "target": return ["Reise hinzufügen",
+      '<div class="grab"></div>'+
       '<div class="t2">Wie möchtest du deinen Anschluss hinzufügen?</div>'+
-      '<div class="b1" data-action="scan" role="button">'+icon("scan")+'Bordkarte scannen</div>'+
-      '<button class="b2" type="button" data-action="gateinput" style="width:100%">'+icon("pin")+'Gate eingeben</button>'];
+      '<button class="stopcard" type="button" data-action="scan"><span class="iconbox">'+icon("scan")+'</span><span class="grow"><span class="t">Bordkarte scannen</span><span class="t2">Daten werden automatisch übernommen</span></span><span class="plus">Scannen</span></button>'+
+      '<button class="stopcard" type="button" data-action="gateinput"><span class="iconbox">'+icon("pin")+'</span><span class="grow"><span class="t">Gate eingeben</span><span class="t2">Ohne Bordkarte, nur dein Ziel</span></span><span class="plus">Eingeben</span></button>'+
+      '<button class="b3" type="button" data-action="close" style="width:100%">Abbrechen</button>'];
     case "robotOffer": return ["Brauchst du Unterstützung?",
       '<div class="t2">Wir schicken dir einen Roboter zum Gate — er begleitet dich und trägt dein Gepäck.</div>'+
       '<div class="b1" data-action="robot" role="button">'+icon("robot")+'Roboter holen</div>'+
@@ -1443,7 +1447,7 @@ function render(){
   screen.innerHTML={map:mapScreen,trip:tripScreen,discover:discoverScreen}[state.tab]();
   tabs.innerHTML=[["map","Karte","map"],["trip","Reise","plane"],["discover","Entdecken","compass"]]
     .map(([id,label,symbol])=>'<button type="button" data-action="tab-'+id+'" '+(state.tab===id?'aria-current="page"':'')+'>'+icon(symbol)+label+'</button>').join("");
-  const full=(guide && !repeat) || state.dialog==="camera" || state.dialog==="target" || (state.dialog==="welcome" && !repeat);
+  const full=(guide && !repeat) || state.dialog==="camera" || (state.dialog==="welcome" && !repeat);
   overlay.classList.toggle("full",full);
   overlay.classList.toggle("frame",!full && (!!state.dialog || guide));
   if(guide){
@@ -1453,7 +1457,6 @@ function render(){
     if(!overlay.open) overlay.showModal();
   } else if(state.dialog){
     if(state.dialog==="welcome" && !repeat){ overlay.innerHTML='<article>'+welcomeView()+'</article>'; }
-    else if(state.dialog==="target"){ overlay.innerHTML='<article>'+targetView()+'</article>'; }
     else if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
     else {
       const [title,body]=dialogContent();
@@ -1499,9 +1502,9 @@ document.addEventListener("click",event=>{
       case "scan": case "scan-result": case "manual": case "robot": case "camera": case "login": state.dialog=action; break;
       case "robot-scan": state.robotAfterTarget=true; state.dialog="scan"; break;
       case "gateinput": state.robotAfterTarget = state.dialog==="robot"; state.dialog="gateinput"; break;
-      case "confirm": addFlightByNo(state.pendingFlight?state.pendingFlight.no:demoFlights[0].no); state.scannedAt=Date.now(); if(state.robotAfterTarget){ state.robotAfterTarget=false; state.dialog="robot"; } break;
-      case "save-scan": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.scannedAt=Date.now(); state.dialog=null; break; }
-      case "scan-more": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.scannedAt=Date.now(); state.dialog="scan-result"; break; }
+      case "confirm": addFlightByNo(state.pendingFlight?state.pendingFlight.no:demoFlights[0].no); state.tripSource="scan"; state.scannedAt=Date.now(); if(state.robotAfterTarget){ state.robotAfterTarget=false; state.dialog="robot"; } break;
+      case "save-scan": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.tripSource="scan"; state.scannedAt=Date.now(); state.dialog=null; break; }
+      case "scan-more": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.tripSource="scan"; state.scannedAt=Date.now(); state.dialog="scan-result"; break; }
       case "just-gate": state.pending=false; state.pendingFlight=null; maybeTimeHint(); break;
       case "fast": case "quiet": case "stepFree": state.mode=action; break;
       case "add-place": addStop(state.item); state.dialog=null; break;
@@ -1555,7 +1558,7 @@ document.addEventListener("submit",event=>{
   event.preventDefault();
   if(event.target.id==="gate-form"){
     const gate=String(new FormData(event.target).get("gate")??"").trim().toUpperCase().replace(/^GATE/,"").replace(/\s+/g,"");
-    if(Object.hasOwn(gates,gate)){ selectGate(gate,false); state.dialog = state.robotAfterTarget ? "robot" : null; state.robotAfterTarget=false; }
+    if(Object.hasOwn(gates,gate)){ state.tripSource="manual"; selectGate(gate,false); state.dialog = state.robotAfterTarget ? "robot" : null; state.robotAfterTarget=false; }
     else { document.querySelector("#gate-error").hidden=false; return; }
     render(); return;
   }
@@ -1575,12 +1578,14 @@ document.addEventListener("submit",event=>{
   if(event.target.id==="manual-form"){
     const flight=demoFlightByNo(value);
     if(!flight){ document.querySelector("#manual-error").hidden=false; return; }
+    state.tripSource="manual";
     addFlightByNo(flight.no);
   } else if(demoFlightByNo(value)){
+    state.tripSource="manual";
     selectGate(demoFlightByNo(value).gate,true);
   } else {
     const gate=value.replace(/^GATE/,"");
-    if(Object.hasOwn(gates,gate)) selectGate(gate,true);
+    if(Object.hasOwn(gates,gate)){ state.tripSource="manual"; selectGate(gate,true); }
     else {
       const hits=points.filter(place=>matchesTerm(place,raw));
       if(hits.length){ state.term=raw; state.discover=hits[0].type; state.tab="discover"; }

@@ -149,6 +149,9 @@ dialog.full article{padding:0;gap:0;height:100%;max-height:100%;overflow:hidden;
 dialog.frame{inset:0;left:0;right:0;margin:0 auto;transform:none;width:100%;max-width:560px;height:100dvh;max-height:100dvh;border-radius:0;background:#fff}
 dialog.frame article{padding:12px 18px 24px;gap:12px;height:100%;max-height:100%;overflow:auto;align-content:start}
 dialog.frame article>div.rowl:first-child{position:sticky;top:0;background:#fff;padding-bottom:6px;z-index:1}
+dialog.frame.win{inset:auto;left:0;right:0;bottom:0;height:auto;max-height:88dvh;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px #0b173a26}
+dialog.frame.win article{height:auto;max-height:none;overflow:auto;padding:12px 18px max(22px,env(safe-area-inset-bottom))}
+dialog.frame.win .grab{position:sticky;top:0}
 @media(min-width:640px){dialog.frame{top:16px;bottom:16px;height:auto;max-height:none;border-radius:26px}}
 .robot{width:104px;justify-self:center}
 .kv{display:flex;align-items:center;gap:11px;font-size:14.5px;color:var(--ink-2)}
@@ -1164,7 +1167,7 @@ function guideNextKey(){
   if(state.gstep==="robot") return "ready";
   return null;
 }
-function guideView(){
+function guideView(compact){
   const gate=state.gate??"B12";
   const mFast=minutesFor("fast"), mQuiet=minutesFor("quiet"), mStep=minutesFor("stepFree");
   const seq=guideSeq(); const n=seq.length; const idx=Math.max(0,seq.indexOf(state.gstep));
@@ -1178,7 +1181,7 @@ function guideView(){
         gopt("route","fast","walk","Schnell","Schnellster Weg",mFast+" Min",state.mode==="fast")+
         gopt("route","stepFree","pin","Barrierefrei","Ohne Treppen, mit Aufzug",mStep+" Min",state.mode==="stepFree")+
         gopt("route","quiet","chill","Ruhiger","Weniger Trubel",mQuiet+" Min",state.mode==="quiet")+
-        '<button class="b3 alone" type="button" data-action="guide-exit">Überspringen — nur die Karte zeigen</button>'
+        (compact?"":'<button class="b3 alone" type="button" data-action="guide-exit">Überspringen — nur die Karte zeigen</button>')
       )+'</div>';
   }
   if(kind==="stops"){
@@ -1392,14 +1395,11 @@ function dialogContent(){
         '<button class="b1" type="submit">Übernehmen</button></form>'];
     }
     case "welcome": return ["Reisebegleiter",
-      '<div class="grab"></div>'+
       '<button class="stopcard" type="button" data-action="welcome-plan"><span class="iconbox">'+icon("plane")+'</span><span class="grow"><span class="t">Reise vorher planen</span><span class="t2">Anschluss hinzufügen — Bordkarte scannen oder Gate</span></span><span class="plus">Loslegen</span></button>'];
     case "target": return ["Reise hinzufügen",
-      '<div class="grab"></div>'+
       '<div class="t2">Wie möchtest du deinen Anschluss hinzufügen?</div>'+
-      '<button class="stopcard" type="button" data-action="scan"><span class="iconbox">'+icon("scan")+'</span><span class="grow"><span class="t">Bordkarte scannen</span><span class="t2">Daten werden automatisch übernommen</span></span><span class="plus">Scannen</span></button>'+
-      '<button class="stopcard" type="button" data-action="gateinput"><span class="iconbox">'+icon("pin")+'</span><span class="grow"><span class="t">Gate eingeben</span><span class="t2">Ohne Bordkarte, nur dein Ziel</span></span><span class="plus">Eingeben</span></button>'+
-      '<button class="b3" type="button" data-action="close" style="width:100%">Abbrechen</button>'];
+      '<div class="b1" data-action="scan" role="button">'+icon("scan")+'Bordkarte scannen</div>'+
+      '<button class="b2" type="button" data-action="gateinput" style="width:100%">'+icon("pin")+'Gate eingeben</button>'];
     case "robotOffer": return ["Brauchst du Unterstützung?",
       '<div class="t2">Wir schicken dir einen Roboter zum Gate — er begleitet dich und trägt dein Gepäck.</div>'+
       '<div class="b1" data-action="robot" role="button">'+icon("robot")+'Roboter holen</div>'+
@@ -1443,27 +1443,28 @@ function render(){
   }
   const guide=state.guided && state.gstep!==null;
   const repeat=state.guideDone;
-  const guideInline=guide && repeat;
+  const inlineize=html=>html.replace('<div class="onboard">','<div class="onboard inline">').replace('<div class="gscreen">','<div class="gscreen inline">');
   screen.innerHTML={map:mapScreen,trip:tripScreen,discover:discoverScreen}[state.tab]();
   tabs.innerHTML=[["map","Karte","map"],["trip","Reise","plane"],["discover","Entdecken","compass"]]
     .map(([id,label,symbol])=>'<button type="button" data-action="tab-'+id+'" '+(state.tab===id?'aria-current="page"':'')+'>'+icon(symbol)+label+'</button>').join("");
-  const full=(guide && !repeat) || state.dialog==="camera" || (state.dialog==="welcome" && !repeat);
-  overlay.classList.toggle("full",full);
+  const full=!repeat && (guide || state.dialog==="welcome" || state.dialog==="target" || state.dialog==="camera");
+  overlay.classList.toggle("full",!!full);
   overlay.classList.toggle("frame",!full && (!!state.dialog || guide));
+  overlay.classList.toggle("win",repeat && (guide || state.dialog==="welcome" || state.dialog==="target"));
+  const openOverlay=()=>{ if(!overlay.open) overlay.showModal(); };
   if(guide){
-    let gv=guideView();
-    if(guideInline) gv=gv.replace('<div class="onboard">','<div class="onboard inline">').replace('<div class="gscreen">','<div class="gscreen inline">');
-    overlay.innerHTML='<article>'+(guideInline?'<div class="grab"></div>':'')+gv+'</article>';
-    if(!overlay.open) overlay.showModal();
+    overlay.innerHTML='<article>'+(repeat?'<div class="grab"></div>':'')+(repeat?inlineize(guideView(true)):guideView(false))+'</article>'; openOverlay();
+  } else if(state.dialog==="welcome"){
+    overlay.innerHTML= repeat ? ('<article><div class="grab"></div>'+inlineize(welcomeView())+'</article>') : ('<article>'+welcomeView()+'</article>'); openOverlay();
+  } else if(state.dialog==="target"){
+    overlay.innerHTML= repeat ? ('<article><div class="grab"></div>'+inlineize(targetView())+'</article>') : ('<article>'+targetView()+'</article>'); openOverlay();
+  } else if(state.dialog==="camera"){
+    overlay.innerHTML='<article>'+cameraView()+'</article>'; openOverlay();
   } else if(state.dialog){
-    if(state.dialog==="welcome" && !repeat){ overlay.innerHTML='<article>'+welcomeView()+'</article>'; }
-    else if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
-    else {
-      const [title,body]=dialogContent();
-      overlay.innerHTML='<article><div class="rowl"><h2 id="dialog-title" class="grow">'+title+'</h2>'+
-        '<button type="button" data-action="close" aria-label="Schließen" style="color:#6b7a90;width:34px;height:34px;display:grid;place-items:center">'+icon("x")+'</button></div>'+body+'</article>';
-    }
-    if(!overlay.open) overlay.showModal();
+    const [title,body]=dialogContent();
+    overlay.innerHTML='<article><div class="rowl"><h2 id="dialog-title" class="grow">'+title+'</h2>'+
+      '<button type="button" data-action="close" aria-label="Schließen" style="color:#6b7a90;width:34px;height:34px;display:grid;place-items:center">'+icon("x")+'</button></div>'+body+'</article>';
+    openOverlay();
   } else if(overlay.open) overlay.close();
   const gf=document.getElementById("gfloat");
   if(gf) gf.hidden = !(state.guided && state.guideStarted && state.gstep===null);

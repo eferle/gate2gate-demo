@@ -927,6 +927,12 @@ function numsLine(){
 }
 function sheetBody(){
   const inner="padding:0";
+  if(state.dest){
+    const p=points.find(x=>x.id===state.dest);
+    if(p) return '<div class="stack"><div class="rowl"><div class="grow"><div class="t">Navigation zu '+p.label+'</div><div class="t2">'+p.crowd+' · '+destDistance(p)+' m · ca. '+Math.max(1,Math.ceil(destDistance(p)/70))+' Min.</div></div><button class="b3" type="button" data-action="dest-clear">Beenden</button></div>'+
+      '<div class="b1" data-action="camera" role="button">'+icon("compass")+'Navigieren (Schritt für Schritt)</div>'+
+      dirsBlock()+'</div>';
+  }
   if(!state.gate){
     return '<div class="list" style="'+inner+'"><button class="stopcard" type="button" data-action="target"><span class="iconbox">'+icon("plane")+'</span>'+
       '<span class="grow"><span class="t">Reise vorher planen</span><span class="t2">Anschluss hinzufügen — Bordkarte scannen oder Gate eingeben</span></span>'+
@@ -1005,9 +1011,16 @@ function routeLengthMeters(){
 }
 function levelLabel(){ return "Ebene 2 · Pier"; }
 function navVerb(ic){ return ic==="turn"?"rechts abbiegen":(ic==="escalator"||ic==="up")?"bis zur Rolltreppe":"geradeaus"; }
-function nextStopLabel(){ const s=state.stops[0]; return s? s.label : ("Gate "+(state.gate??"B12")); }
-function arrivalTime(){ const d=new Date(Date.now()+walkingMinutes()*60000); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function nextStopLabel(){ if(state.dest){ const d=points.find(x=>x.id===state.dest); if(d) return d.label; } const s=state.stops[0]; return s? s.label : ("Gate "+(state.gate??"B12")); }
+function arrivalTime(){ const dp=state.dest?points.find(x=>x.id===state.dest):null; const mins=dp?Math.max(1,Math.ceil(destDistance(dp)/70)):walkingMinutes(); const d=new Date(Date.now()+mins*60000); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function destDistance(p){ const d=Math.abs(p.x-520)+Math.abs(p.y-620); return Math.max(60,Math.round(d*METERS_PER_UNIT/10)*10); }
+function destSteps(p){ const t=destDistance(p); return [
+  {ic:"flag", t:"Start in der Abflughalle", s:"Ebene 1 · vor der Sicherheitskontrolle", m:Math.round(t*0.85/10)*10},
+  {ic:"walk", t:"Richtung "+p.label, s:p.crowd+" · Ausschilderung folgen", m:Math.round(t*0.45/10)*10},
+  {ic:p.type, t:p.label+" erreicht", s:"Du bist am Ziel", m:0, dest:true}
+]; }
 function navSteps(){
+  if(state.dest){ const p=points.find(x=>x.id===state.dest); if(p) return destSteps(p); }
   if(!state.gate) return [];
   const gate=state.gate, total=routeLengthMeters(), lift=state.mode==="stepFree";
   const steps=[
@@ -1333,13 +1346,15 @@ function handleGuide(action,control){
   if(action==="guide-exit"){ markGuided(); state.gstep=null; state.guideStarted=true; return; }
 }
 function cameraView(){
+  const destPlace=state.dest?points.find(x=>x.id===state.dest):null;
   const gate=state.gate??"B12";
+  const goalLabel=destPlace?destPlace.label:("Gate "+gate+" · "+levelLabel());
   const steps=navSteps();
   const next=steps[0]??{ic:"walk",t:"Geradeaus",s:"",m:100};
   const after=steps[1];
   return '<div class="navview" style="background-image:linear-gradient(#0d1424b8,#0d142480),url('+terminalPhoto+')">'+
     '<div class="top"><button class="back" type="button" data-action="close" aria-label="Zurück">'+icon("back")+'</button>'+
-    '<span class="goal">Gate '+gate+' · '+levelLabel()+'</span></div>'+
+    '<span class="goal">'+goalLabel+'</span></div>'+
     '<div class="navcard"><span class="ni">'+icon(next.ic)+'</span><span class="grow">'+
       '<span class="big">Noch '+(next.m||100)+' m '+navVerb(next.ic)+'</span>'+
       '<span class="sm">'+(after?("Danach: "+after.t):("Ziel erreicht · Ebene 2"))+'</span></span></div>'+

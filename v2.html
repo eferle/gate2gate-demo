@@ -929,7 +929,7 @@ function sheetBody(){
   const inner="padding:0";
   if(state.dest){
     const p=points.find(x=>x.id===state.dest);
-    if(p) return '<div class="stack"><div class="rowl"><div class="grow"><div class="t">Navigation zu '+p.label+'</div><div class="t2">'+p.crowd+' · '+destDistance(p)+' m · ca. '+Math.max(1,Math.ceil(destDistance(p)/70))+' Min.</div></div><button class="b3" type="button" data-action="dest-clear">Beenden</button></div>'+
+    if(p) return '<div class="stack"><div class="rowl"><div class="grow"><div class="t">Navigation zu '+p.label+'</div><div class="t2">'+p.crowd+' · '+destDistance(p)+' m · ca. '+Math.max(1,Math.ceil(destDistance(p)/70))+' Min. · '+placeLevel(p)+'</div></div><button class="b3" type="button" data-action="dest-clear">Beenden</button></div>'+
       '<div class="b1" data-action="camera" role="button">'+icon("compass")+'Navigieren (Schritt für Schritt)</div>'+
       dirsBlock()+'</div>';
   }
@@ -1010,6 +1010,8 @@ function routeLengthMeters(){
   return Math.max(60,Math.round(d*METERS_PER_UNIT/10)*10);
 }
 function levelLabel(){ return "Ebene 2 · Pier"; }
+function placeLevel(p){ return p.y<=420?"Ebene 2 · Pier":(p.y>=780?"Ebene 0 · Verkehr":"Ebene 1"); }
+function placeLevelShort(p){ return p.y<=420?"Ebene 2":(p.y>=780?"Ebene 0":"Ebene 1"); }
 function navVerb(ic){ return ic==="turn"?"rechts abbiegen":(ic==="escalator"||ic==="up")?"bis zur Rolltreppe":"geradeaus"; }
 function nextStopLabel(){ if(state.dest){ const d=points.find(x=>x.id===state.dest); if(d) return d.label; } const s=state.stops[0]; return s? s.label : ("Gate "+(state.gate??"B12")); }
 function arrivalTime(){ const dp=state.dest?points.find(x=>x.id===state.dest):null; const mins=dp?Math.max(1,Math.ceil(destDistance(dp)/70)):walkingMinutes(); const d=new Date(Date.now()+mins*60000); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
@@ -1017,7 +1019,7 @@ function destDistance(p){ const d=Math.abs(p.x-520)+Math.abs(p.y-620); return Ma
 function destSteps(p){ const t=destDistance(p); return [
   {ic:"flag", t:"Start in der Abflughalle", s:"Ebene 1 · vor der Sicherheitskontrolle", m:Math.round(t*0.85/10)*10},
   {ic:"walk", t:"Richtung "+p.label, s:p.crowd+" · Ausschilderung folgen", m:Math.round(t*0.45/10)*10},
-  {ic:p.type, t:p.label+" erreicht", s:"Du bist am Ziel", m:0, dest:true}
+  {ic:p.type, t:p.label+" erreicht", s:placeLevel(p), m:0, dest:true}
 ]; }
 function navSteps(){
   if(state.dest){ const p=points.find(x=>x.id===state.dest); if(p) return destSteps(p); }
@@ -1050,6 +1052,7 @@ function dirsBlock(){
       (step.m>0?'<span class="dist">noch '+step.m+' m</span>':"")+'</div>').join("")+'</div></div>';
 }
 function catSection(){
+  if(state.dest) return "";
   if(!state.filter) return "";
   const list=points.filter(place=>place.type===state.filter);
   return '<div class="stack"><div class="rowl"><div class="sect grow">'+TYPE_LABEL[state.filter]+' · '+list.length+' Orte</div>'+
@@ -1348,7 +1351,7 @@ function handleGuide(action,control){
 function cameraView(){
   const destPlace=state.dest?points.find(x=>x.id===state.dest):null;
   const gate=state.gate??"B12";
-  const goalLabel=destPlace?destPlace.label:("Gate "+gate+" · "+levelLabel());
+  const goalLabel=destPlace?(destPlace.label+" · "+placeLevel(destPlace)):("Gate "+gate+" · "+levelLabel());
   const steps=navSteps();
   const next=steps[0]??{ic:"walk",t:"Geradeaus",s:"",m:100};
   const after=steps[1];
@@ -1362,7 +1365,7 @@ function cameraView(){
       '<path d="M60 195V72" stroke="#0a5aff" stroke-width="16" stroke-linecap="round" fill="none"/>'+
       '<path d="M60 72 34 102M60 72l26 30" stroke="#0a5aff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
       '<circle cx="60" cy="195" r="20" fill="#0a5aff" opacity=".18"/><circle cx="60" cy="195" r="9" fill="#0a5aff"/></svg></div>'+
-    '<div class="navfoot"><span class="level">'+icon("escalator")+'Ebene 2</span><span class="grow">'+
+    '<div class="navfoot"><span class="level">'+icon("escalator")+(destPlace?placeLevelShort(destPlace):"Ebene 2")+'</span><span class="grow">'+
       '<span class="t">'+next.t+'</span><span class="t2">Nächster Stopp: '+nextStopLabel()+'</span></span>'+
       '<span class="eta"><b>'+arrivalTime()+'</b><small>Ankunft</small></span></div>'+
     '</div>';
@@ -1455,7 +1458,7 @@ function dialogContent(){
         (p.coupon?'<div class="strip"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+p.coupon+'</div><div class="t2">10 % Coupon für den Pitch</div></div></div>':"")+
         (state.gate
           ? '<div class="b1" data-action="add-place" role="button">+ Als Zwischenstopp hinzufügen</div>'
-          : '<div class="b1" data-action="nav-place" role="button">'+icon("compass")+'Hinnavigieren</div><p class="t2">Noch keine Reise geplant — wir bringen dich direkt hin.</p>')+
+          : '<div class="b1" data-action="nav-place" role="button">'+icon("compass")+'Navigation starten</div><p class="t2">Noch keine Reise geplant — starte die Navigation direkt zu diesem Ort.</p>')+
         '<button class="b2" type="button" data-action="show-'+p.id+'" style="width:100%">Auf Karte zeigen</button>'];
     }
     case "coupon": return ["10 % Coupon",'<p class="t">'+state.item.label+'</p><div class="strip"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+state.item.coupon+'</div><div class="t2">Beispielcode für den Pitch</div></div></div>'+
@@ -1536,7 +1539,7 @@ document.addEventListener("click",event=>{
   else if(["open","show","coupon"].includes(category)){
     state.item=points.find(place=>place.id===value);
     if(!state.item) return;
-    if(category==="show"){ state.tab="map"; state.filter=state.item.type; state.dialog=null; state.sheet="mid"; }
+    if(category==="show"){ state.dest=null; state.tab="map"; state.filter=state.item.type; state.dialog=null; state.sheet="mid"; }
     else state.dialog = category==="open" ? "place" : category;
   } else {
     switch(action){

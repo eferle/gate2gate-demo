@@ -335,11 +335,12 @@ const TYPE_LABEL = {wc:"WC", coffee:"Cafés", shop:"Shops", hotel:"Hotels", chil
 const FILTER_ORDER = ["wc","coffee","shop","hotel","chill","cart"];
 const MAX_FLIGHTS = 6;
 const demoFlights = [
-  {no:"LH 2055", from:"München", gate:"B12", boarding:"14:35"},
-  {no:"EW 7532", from:"Düsseldorf", gate:"B7", boarding:"15:10"},
-  {no:"LH 2040", from:"Frankfurt", gate:"B7", boarding:"15:40"},
-  {no:"OS 172", from:"Wien", gate:"B12", boarding:"16:05"}
+  {no:"LH 2055", from:"München", gate:"B12", boarding:"14:35", pax:{name:"Anton Berger", birthYear:1958}},
+  {no:"EW 7532", from:"Düsseldorf", gate:"B7", boarding:"15:10", pax:{name:"Lina Sommer", birthYear:2014}},
+  {no:"LH 2040", from:"Frankfurt", gate:"B7", boarding:"15:40", pax:{name:"Fatima Yilmaz", birthYear:1962}},
+  {no:"OS 172", from:"Wien", gate:"B12", boarding:"16:05", pax:{name:"Jonas Klar", birthYear:1990}}
 ];
+const nextScanFlight = () => demoFlights.find(f=>!state.flights.some(x=>x.no===f.no)) ?? demoFlights[0];
 const demoFlightByNo = value => demoFlights.find(f=>f.no.replace(/\s+/g,"")===String(value).replace(/\s+/g,""));
 const MAP_W = 640, MAP_H = 1030;
 const gates = {B4:[110,240], B7:[320,240], B12:[540,240]};
@@ -381,10 +382,29 @@ function readProfile(){
     const raw=localStorage.getItem("gate2gate-profile");
     if(raw){
       const p=JSON.parse(raw);
-      return {name:String((p&&p.name)||""), conditions:Array.isArray(p&&p.conditions)?p.conditions.filter(c=>PROFILE_OPTS.some(o=>o.id===c)):[]};
+      return {name:String((p&&p.name)||""),
+        conditions:Array.isArray(p&&p.conditions)?p.conditions.filter(c=>PROFILE_OPTS.some(o=>o.id===c)):[],
+        birthYear:(p&&p.birthYear)||null,
+        ageVerified:Boolean(p&&p.ageVerified),
+        disabilityVerified:Boolean(p&&p.disabilityVerified),
+        passengers:Array.isArray(p&&p.passengers)?p.passengers:[]};
     }
   }catch{ /* Privater Modus */ }
-  return {name:"",conditions:[]};
+  return {name:"",conditions:[],birthYear:null,ageVerified:false,disabilityVerified:false,passengers:[]};
+}
+function ageFromYear(y){ const n=Number(y); if(!n) return null; return Math.max(0, new Date().getFullYear()-n); }
+function walkBufferPct(){ const c=state.profile.conditions; let p=0; if(c.includes("alter")) p+=15; if(c.includes("kids")) p+=10; return Math.min(p,25); }
+function applyPassenger(pax){
+  if(!pax || !pax.name) return;
+  if(!Array.isArray(state.profile.passengers)) state.profile.passengers=[];
+  if(!state.profile.passengers.some(p=>p.name===pax.name)) state.profile.passengers.push({name:pax.name, birthYear:pax.birthYear});
+  const age=ageFromYear(pax.birthYear);
+  if(age!=null){
+    if(age<18 && !state.profile.conditions.includes("kids")) state.profile.conditions.push("kids");
+    if(age>60 && !state.profile.conditions.includes("alter")) state.profile.conditions.push("alter");
+  }
+  if(!state.profile.name) state.profile.name=pax.name;
+  saveProfile();
 }
 function saveProfile(){ try{ localStorage.setItem("gate2gate-profile", JSON.stringify(state.profile)); }catch{ /* nur Sitzung */ } }
 function hasProfile(){ return Boolean(state.profile.name || state.profile.conditions.length); }
@@ -404,7 +424,7 @@ const state={
   mode:"fast", stops:[], active:false, arrived:false, robot:null,
   filter:null, discover:"coffee", crowd:"all", sort:"near", term:"", stopTab:"typical",
   dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false,
-  profile:readProfile(), scannedAt:0, robotAfterTarget:false,
+  profile:readProfile(), scannedAt:0, robotAfterTarget:false, gProfileForm:false,
   onboarded:(function(){try{return localStorage.getItem("gate2gate-onboarded")==="1";}catch{return false;}})(),
   guided:true, guideStarted:false, gstep:null
 };
@@ -462,7 +482,8 @@ function thumb(place){
 }
 function minutesFor(mode){
   const table=gateMinutes[state.gate] ?? {fast:8, quiet:10, stepFree:11};
-  return table[mode];
+  const base=table[mode] ?? table.fast;
+  return Math.round(base*(1+walkBufferPct()/100));
 }
 function stopsMinutes(){ return state.stops.reduce((sum,place)=>sum+place.minutes,0); }
 function walkingMinutes(){ return minutesFor(state.mode)+stopsMinutes(); }
@@ -987,11 +1008,9 @@ function welcomeView(){
   return '<div class="onboard">'+
     '<div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Gate2Gate</span></div>'+
     '<div class="ob-hero"><div class="wave">👋</div><h1>Hey</h1>'+
-      '<p class="t2">Deine Reise beginnt zu Hause. Möchtest du deinen Umstieg in Ruhe vorplanen — oder bist du schon am Flughafen?</p></div>'+
+      '<p class="t2">Deine Reise beginnt hier. Plane deinen Umstieg Schritt für Schritt — wir begleiten dich zum Gate.</p></div>'+
     '<div class="ob-actions">'+
-      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise vorher planen</div>'+
-      '<button class="b2" type="button" data-action="welcome-here" style="width:100%">'+icon("map")+'Ich bin schon am Flughafen</button>'+
-      '<button class="b3" type="button" data-action="locate" style="width:100%">Standort prüfen</button>'+
+      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise planen</div>'+
       '<button class="b3 alone" type="button" data-action="welcome-later">Ich möchte die App alleine entdecken</button>'+
     '</div></div>';
 }
@@ -1009,7 +1028,7 @@ function targetView(){
 function guideDots(n,cur){ return '<div class="gdots">'+Array.from({length:n},(_,i)=>'<span class="'+(i===cur?"on":"")+'"></span>').join("")+'</div>'; }
 function guideSeq(){
   const s=["route","stops"];
-  if(!hasProfile() || state.gstep==="needs") s.push("needs");
+  if(!hasProfile() || state.gstep==="profile") s.push("profile");
   if(robotAvailable()) s.push("robot");
   s.push("ready");
   return s;
@@ -1029,14 +1048,14 @@ function gstopCard(p){
 }
 function guideNextKey(){
   if(state.gstep==="route"){ syncLuggageStop(); return "stops"; }
-  if(state.gstep==="stops"){ state.gStopMore=false; state.gStopCat="all"; return !hasProfile() ? "needs" : (robotAvailable() ? "robot" : "ready"); }
-  if(state.gstep==="needs") return robotAvailable() ? "robot" : "ready";
+  if(state.gstep==="stops"){ state.gStopMore=false; state.gStopCat="all"; return !hasProfile() ? "profile" : (robotAvailable() ? "robot" : "ready"); }
+  if(state.gstep==="profile") return robotAvailable() ? "robot" : "ready";
   if(state.gstep==="robot") return "ready";
   return null;
 }
 function guideView(){
   const gate=state.gate??"B12";
-  const gm=gateMinutes[gate]||{fast:8,quiet:10,stepFree:9};
+  const mFast=minutesFor("fast"), mQuiet=minutesFor("quiet"), mStep=minutesFor("stepFree");
   const seq=guideSeq(); const n=seq.length; const idx=Math.max(0,seq.indexOf(state.gstep));
   const kind=state.gstep;
   const head='<div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx);
@@ -1045,9 +1064,9 @@ function guideView(){
     return '<div class="onboard">'+head+
       '<div class="ob-hero"><h1>Dein Weg zu Gate '+gate+'</h1><p class="t2">Ich führe dich Schritt für Schritt. Womit möchtest du gehen?</p></div>'+
       act(
-        gopt("route","fast","walk","Schnell","Schnellster Weg",gm.fast+" Min",state.mode==="fast")+
-        gopt("route","stepFree","pin","Barrierefrei","Ohne Treppen, mit Aufzug",gm.stepFree+" Min",state.mode==="stepFree")+
-        gopt("route","quiet","chill","Ruhiger","Weniger Trubel",gm.quiet+" Min",state.mode==="quiet")+
+        gopt("route","fast","walk","Schnell","Schnellster Weg",mFast+" Min",state.mode==="fast")+
+        gopt("route","stepFree","pin","Barrierefrei","Ohne Treppen, mit Aufzug",mStep+" Min",state.mode==="stepFree")+
+        gopt("route","quiet","chill","Ruhiger","Weniger Trubel",mQuiet+" Min",state.mode==="quiet")+
         '<button class="b3 alone" type="button" data-action="guide-exit">Überspringen — nur die Karte zeigen</button>'
       )+'</div>';
   }
@@ -1084,29 +1103,51 @@ function guideView(){
         '<button class="b1" type="button" data-action="guide-next">'+(state.stops.length?state.stops.length+' Stopp'+(state.stops.length>1?"s":"")+' eingeplant — weiter':"Weiter ohne Stopp")+'</button>'+
       '</div></div>';
   }
-  if(kind==="needs"){
+  if(kind==="profile"){
     const c=state.profile.conditions;
-    const ic={stepFree:"pin",time:"clock",luggage:"cart",kids:"walk",calm:"chill"};
+    const ic={stepFree:"pin",time:"clock",luggage:"cart",kids:"walk",calm:"chill",alter:"clock"};
+    if(!state.gProfileForm){
+      return '<div class="onboard">'+head+
+        '<div class="ob-hero"><h1>Mehr aus deiner Reise rausholen?</h1><p class="t2">Mit deinem Profil schalten wir passende Vorteile für dich frei — freiwillig.</p></div>'+
+        act(
+          kv("robot","Roboter-Empfehlung, wenn sie dir hilft")+
+          kv("walk","Personalisierte, ruhigere Route")+
+          kv("clock","Mehr Zeit automatisch eingeplant")+
+          kv("ticket","Coupons auf deinem Weg")+
+          '<button class="b1" type="button" data-action="guide-profile-open">'+icon("user")+'Profil ausfüllen</button>'+
+          '<button class="b3 alone" type="button" data-action="guide-next">Ohne personalisierte Vorteile weiter</button>'
+        )+'</div>';
+    }
+    const age=ageFromYear(state.profile.birthYear);
     return '<div class="gscreen">'+
       '<div class="gs-head"><div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx)+
-        '<div class="gs-title">Damit ich dich gut begleite</div>'+
-        '<div class="gs-sub">Was würde dir den Weg erleichtern? Alles freiwillig — ich passe Weg und Hilfe an.</div>'+
+        '<div class="gs-title">Dein Profil</div>'+
+        '<div class="gs-sub">Freiwillig — hilft uns, deinen Weg passend zu planen.</div>'+
       '</div>'+
       '<div class="gs-scroll">'+
-        '<label class="field">Dein Name <span class="t2" style="font-weight:500">(optional)</span><input id="g-name" value="'+escAttr(state.profile.name)+'" placeholder="Wie dürfen wir dich nennen?" autocomplete="name"></label>'+
+        '<label class="field">Name<input id="g-name" value="'+escAttr(state.profile.name)+'" placeholder="Wie dürfen wir dich nennen?" autocomplete="name"></label>'+
+        '<label class="field">Geburtsjahr <span class="t2" style="font-weight:500">(für dein Alter)</span><input id="g-year" type="number" inputmode="numeric" min="1900" max="2026" value="'+(state.profile.birthYear??"")+'" placeholder="z. B. 1962"></label>'+
+        '<button class="gopt'+(state.profile.ageVerified?" on":"")+'" type="button" data-action="guide-verify-age"><span class="gi">'+icon("user")+'</span><span class="gt"><b>Alter per Ausweis verifizieren</b><small>'+(state.profile.ageVerified?("Verifiziert"+(age!=null?(" · "+age+" Jahre"):"")):"Personalausweis scannen (simuliert)")+'</small></span><span class="tick">'+(state.profile.ageVerified?icon("check"):"")+'</span></button>'+
         PROFILE_OPTS.map(o=>gopt("need",o.id,ic[o.id]||"check",o.label,o.note,"",c.includes(o.id))).join("")+
+        '<button class="gopt'+(state.profile.disabilityVerified?" on":"")+'" type="button" data-action="guide-verify-disability"><span class="gi">'+icon("pin")+'</span><span class="gt"><b>Gehbehinderung per Ausweis</b><small>'+(state.profile.disabilityVerified?"Verifiziert — barrierefreier Weg ist Standard":"Behindertenausweis scannen (simuliert)")+'</small></span><span class="tick">'+(state.profile.disabilityVerified?icon("check"):"")+'</span></button>'+
       '</div>'+
       '<div class="gs-foot">'+
-        '<button class="b1" type="button" data-action="guide-next">'+(c.length?"Passt so — weiter":"Nichts davon — weiter")+'</button>'+
-        '<button class="b3 alone" type="button" data-action="guide-skip-needs">Lieber ohne Angaben</button>'+
+        '<button class="b1" type="button" data-action="guide-next">Fertig — weiter</button>'+
+        '<button class="b3 alone" type="button" data-action="guide-profile-back">Zurück</button>'+
       '</div></div>';
   }
   if(kind==="robot"){
+    const c=state.profile.conditions;
+    const why=[];
+    if(c.includes("alter")) why.push("ein Alter über 60");
+    if(c.includes("kids")) why.push("Kinder auf der Reise");
+    if(c.includes("stepFree")) why.push("ein barrierefreier Weg");
+    const sub=why.length ? ("Auf deiner Reise gibt es "+why.join(", ")+" — möchtest du Unterstützung?") : ("Wir schicken dir einen Roboter zum Gate "+gate+". Tippe zum Auswählen.");
     return '<div class="onboard">'+head+
-      '<div class="ob-hero"><h1>Brauchst du Unterstützung?</h1><p class="t2">Wir schicken dir einen Roboter zum Gate '+gate+'. Tippe zum Auswählen.</p></div>'+
+      '<div class="ob-hero"><h1>Brauchst du Unterstützung?</h1><p class="t2">'+sub+'</p></div>'+
       act(
-        gopt("robot","guide","robot",ROBOTS.guide.name,"Begleitet dich zum Gate","",state.robot==="guide")+
-        gopt("robot","porter","cart",ROBOTS.porter.name,"Begleitet und trägt dein Gepäck","",state.robot==="porter")+
+        gopt("robot","guide","robot",ROBOTS.guide.name,"Begleitet dich zum Gate",(robotAvailable()&&!needsBarrierFree()?"Empfohlen":""),state.robot==="guide")+
+        gopt("robot","porter","cart",ROBOTS.porter.name,"Begleitet und trägt dein Gepäck",(robotAvailable()&&needsBarrierFree()?"Empfohlen":""),state.robot==="porter")+
         gopt("robot","none","walk","Ohne Roboter","Ich gehe alleine","",!state.robot)
       )+'</div>';
   }
@@ -1116,7 +1157,7 @@ function guideView(){
     '<div class="ob-hero"><h1>Alles bereit'+(first?", "+first:"")+' 🎉</h1><p class="t2">Ziel, Weg und Extras stehen. Ich bringe dich jetzt zum Gate.</p></div>'+
     act(
       kv("pin","Ziel: Gate "+gate)+
-      kv("walk",({fast:"Schneller Weg",stepFree:"Barrierefreier Weg",quiet:"Ruhiger Weg"})[state.mode]+" · "+({fast:gm.fast,stepFree:gm.stepFree,quiet:gm.quiet})[state.mode]+" Min")+
+      kv("walk",({fast:"Schneller Weg",stepFree:"Barrierefreier Weg",quiet:"Ruhiger Weg"})[state.mode]+" · "+({fast:mFast,stepFree:mStep,quiet:mQuiet})[state.mode]+" Min")+
       (stops?kv("shop",stops+" Zwischenstopp"+(stops>1?"s":"")):"")+
       (state.profile.conditions.includes("luggage")?kv("cart","Tipp: Der nächste Gepäckwagen (T1) steht auf deinem Weg."):"")+
       kv("robot",state.robot?ROBOTS[state.robot].name:"Ohne Roboter")+
@@ -1128,12 +1169,15 @@ function handleGuide(action,control){
   if(action==="guide-open"){ state.gstep="route"; state.dialog=null; return; }
   if(action==="guide-pick"){
     if(kind==="route"){ state.mode=val; state.gstep=guideNextKey(); return; }
-    if(kind==="need"){ const list=state.profile.conditions; const at=list.indexOf(val); if(at>=0) list.splice(at,1); else list.push(val); saveProfile(); syncLuggageStop(); return; }
+    if(kind==="need"){ const list=state.profile.conditions; const at=list.indexOf(val); if(at>=0) list.splice(at,1); else list.push(val); saveProfile(); syncLuggageStop(); if(needsBarrierFree()) state.mode="stepFree"; return; }
     if(kind==="stop"){ const p=points.find(x=>x.id===val); if(p){ state.stops.some(s=>s.id===val) ? removeStop(val) : addStop(p); } return; }
     if(kind==="robot"){ state.robot = val==="none" ? null : val; state.gstep=guideNextKey(); return; }
   }
-  if(action==="guide-next"){ if(state.gstep==="needs") saveProfile(); state.gstep=guideNextKey(); return; }
-  if(action==="guide-skip-needs"){ state.profile.conditions=[]; saveProfile(); syncLuggageStop(); state.gstep=guideNextKey(); return; }
+  if(action==="guide-next"){ if(state.gstep==="profile"){ saveProfile(); state.gProfileForm=false; } state.gstep=guideNextKey(); return; }
+  if(action==="guide-profile-open"){ state.gProfileForm=true; return; }
+  if(action==="guide-profile-back"){ state.gProfileForm=false; return; }
+  if(action==="guide-verify-age"){ state.profile.ageVerified=true; saveProfile(); return; }
+  if(action==="guide-verify-disability"){ state.profile.disabilityVerified=true; if(!state.profile.conditions.includes("stepFree")) state.profile.conditions.push("stepFree"); saveProfile(); if(needsBarrierFree()) state.mode="stepFree"; return; }
   if(action==="guide-more-stops"){ state.gStopMore=true; state.gStopCat="all"; return; }
   if(action==="guide-less-stops"){ state.gStopMore=false; return; }
   if(action==="guide-cat"){ state.gStopCat=control.dataset.val; return; }
@@ -1191,9 +1235,13 @@ function dialogContent(){
     }
     case "scan": return ["Bordkarte scannen",'<div class="scanbox">'+icon("scan")+'</div><p class="t2">Simulierter Scan für die Demo. Es wird keine Kamera geöffnet.</p>'+
       '<div class="b1" data-action="scan-result" role="button">Demo-Bordkarte scannen</div>'];
-    case "scan-result": { const next=demoFlights.find(f=>!state.flights.some(x=>x.no===f.no)) ?? demoFlights[0];
+    case "scan-result": { const next=nextScanFlight(); const pax=next.pax||{}; const age=ageFromYear(pax.birthYear); const hints=[];
+      if(age!=null && age<18) hints.push("unter 18"); if(age!=null && age>60) hints.push("über 60");
       return ["Bordkarte erkannt",'<div class="strip"><span class="iconbox">'+icon("plane")+'</span><div class="grow"><div class="t">'+next.no+' · '+next.from+'</div><div class="t2">Gate '+next.gate+' · Boarding '+next.boarding+'</div></div></div>'+
-        '<div class="b1" data-action="save-scan" role="button">Flug speichern</div>']; }
+        (pax.name?'<div class="strip"><span class="iconbox">'+icon("user")+'</span><div class="grow"><div class="t">'+pax.name+'</div><div class="t2">'+(age!=null?("Alter "+age):"")+(hints.length?(" · "+hints.join(" · ")):"")+'</div></div></div>':"")+
+        '<div class="t2">Diese Daten übernehmen wir automatisch ins Profil. Du kannst weitere Bordkarten scannen — z. B. die der Kinder.</div>'+
+        '<div class="b1" data-action="save-scan" role="button">Flug speichern &amp; weiter</div>'+
+        '<button class="b2" type="button" data-action="scan-more" style="width:100%">'+icon("scan")+'Weitere Bordkarte scannen</button>']; }
     case "manual": { const names=demoFlights.map(f=>f.no).join(", ");
       return ["Flug hinzufügen",'<form id="manual-form" class="stack"><label class="field">Flugnummer<input name="flight" placeholder="LH 2055" required></label>'+
         '<div class="t2">Demo-Flüge: '+names+'</div><p id="manual-error" class="notice err" role="status" hidden>Diesen Flug kennt die Demo nicht. Probier: '+names+'.</p>'+
@@ -1226,18 +1274,8 @@ function dialogContent(){
         '<button class="b1" type="submit">Übernehmen</button></form>'];
     }
     case "welcome": return ["Hey 👋",
-      '<div class="t2">Schön, dass du da bist. Möchtest du deine Reise vorab in Ruhe planen — oder bist du schon am Flughafen?</div>'+
-      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise vorher planen</div>'+
-      '<button class="b2" type="button" data-action="welcome-here" style="width:100%">'+icon("map")+'Ich bin schon am Flughafen</button>'+
-      '<button class="b3" type="button" data-action="locate" style="width:100%">Standort prüfen</button>'];
-    case "faraway": return ["Du bist noch zu Hause",
-      '<div class="t2">Ich sehe, du bist nicht am Flughafen. Möchtest du deine Reise schon vorbereiten?</div>'+
-      '<div class="b1" data-action="faraway-plan" role="button">Reise vorbereiten</div>'+
-      '<button class="b3" type="button" data-action="welcome-later" style="width:100%">Später</button>'];
-    case "atAirport": return ["Du bist am Flughafen",
-      '<div class="t2">Dann kann es losgehen — scanne deine Bordkarte oder gib dein Gate ein.</div>'+
-      '<div class="b1" data-action="target" role="button">'+icon("scan")+'Anschluss hinzufügen</div>'+
-      '<button class="b3" type="button" data-action="welcome-later" style="width:100%">Später</button>'];
+      '<div class="t2">Schön, dass du da bist. Plane deine Reise — scanne deine Bordkarte oder gib dein Gate ein.</div>'+
+      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise planen</div>'];
     case "target": return ["Reise hinzufügen",
       '<div class="t2">Wie möchtest du deinen Anschluss hinzufügen?</div>'+
       '<div class="b1" data-action="scan" role="button">'+icon("scan")+'Bordkarte scannen</div>'+
@@ -1262,6 +1300,11 @@ function dialogContent(){
         '<p class="t2">Melde dich an und hinterlege, was wir für deinen Weg wissen sollen. In dieser Demo bleibt alles lokal im Browser gespeichert.</p>'+
         '<form id="profile-form" class="stack">'+
           '<label class="field">Name<input name="name" value="'+escAttr(state.profile.name)+'" placeholder="Dein Name" autocomplete="name"></label>'+
+          '<label class="field">Geburtsjahr <span class="t2" style="font-weight:500">(für dein Alter)</span><input name="year" type="number" inputmode="numeric" min="1900" max="2026" value="'+(state.profile.birthYear??"")+'" placeholder="z. B. 1962"></label>'+
+          '<div class="rowl" style="gap:8px">'+
+            '<button class="b3" type="button" data-action="verify-age-top" style="flex:1">'+(state.profile.ageVerified?"Alter verifiziert ✓":"Alter per Ausweis")+'</button>'+
+            '<button class="b3" type="button" data-action="verify-disability-top" style="flex:1">'+(state.profile.disabilityVerified?"Gehbehinderung ✓":"Ausweis (Gehbeh.)")+'</button>'+
+          '</div>'+
           '<div class="sect">Auf mich trifft zu</div>'+
           '<div class="condgrid">'+PROFILE_OPTS.map(o=>'<button class="cond" type="button" aria-pressed="'+(state.profile.conditions.includes(o.id))+'" data-action="cond-'+o.id+'"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">'+o.label+'</span><span class="t2">'+o.note+'</span></span></button>').join("")+'</div>'+
           '<button class="b1" type="submit">Speichern</button>'+
@@ -1272,7 +1315,8 @@ function dialogContent(){
   }
 }
 function render(){
-  if(state.guided && !state.guideStarted && !state.active && !state.arrived && state.dialog!=="welcome" && state.dialog!=="target"){
+  const addFlow=["welcome","target","scan","scan-result","manual","gateinput"];
+  if(state.guided && !state.guideStarted && !state.active && !state.arrived && !addFlow.includes(state.dialog)){
     if(!state.gate && state.flights.length){ state.gate=state.flights[0].gate; state.tab="map"; state.stops=[]; }
     if(state.gate){ state.gstep="route"; state.guideStarted=true; state.dialog=null; }
   }
@@ -1335,7 +1379,8 @@ document.addEventListener("click",event=>{
       case "robot-scan": state.robotAfterTarget=true; state.dialog="scan"; break;
       case "gateinput": state.robotAfterTarget = state.dialog==="robot"; state.dialog="gateinput"; break;
       case "confirm": addFlightByNo(state.pendingFlight?state.pendingFlight.no:demoFlights[0].no); state.scannedAt=Date.now(); if(state.robotAfterTarget){ state.robotAfterTarget=false; state.dialog="robot"; } break;
-      case "save-scan": addNextFlight(); state.scannedAt=Date.now(); if(state.robotAfterTarget){ state.robotAfterTarget=false; state.dialog="robot"; } break;
+      case "save-scan": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.scannedAt=Date.now(); state.dialog=null; break; }
+      case "scan-more": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.scannedAt=Date.now(); state.dialog="scan-result"; break; }
       case "just-gate": state.pending=false; state.pendingFlight=null; maybeTimeHint(); break;
       case "fast": case "quiet": case "stepFree": state.mode=action; break;
       case "add-place": addStop(state.item); state.dialog=null; break;
@@ -1344,14 +1389,9 @@ document.addEventListener("click",event=>{
       case "target": state.dialog="target"; break;
       case "welcome-open": state.dialog="welcome"; break;
       case "welcome-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; break;
-      case "welcome-here": markOnboarded(); state.tab="map"; state.dialog=null; break;
       case "welcome-later": markOnboarded(); state.dialog=null; break;
-      case "faraway-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; break;
-      case "locate": {
-        if(!navigator.geolocation){ state.dialog="faraway"; break; }
-        navigator.geolocation.getCurrentPosition(pos=>{ state.dialog = distKm(pos.coords.latitude,pos.coords.longitude,53.6304,9.9886)>15 ? "faraway" : "atAirport"; render(); }, ()=>{ state.dialog="faraway"; render(); });
-        break;
-      }
+      case "verify-age-top": state.profile.ageVerified=true; saveProfile(); break;
+      case "verify-disability-top": state.profile.disabilityVerified=true; if(!state.profile.conditions.includes("stepFree")) state.profile.conditions.push("stepFree"); saveProfile(); if(needsBarrierFree()) state.mode="stepFree"; break;
       case "trip-stops": { const f=state.flights.find(x=>x.no===control.dataset.flight); if(f){ if(state.gate!==f.gate) selectGate(f.gate); state.tab="trip"; state.dialog="stops"; } break; }
       case "edit-route": state.active=false; break;
       case "arrive": {
@@ -1389,6 +1429,7 @@ document.addEventListener("change",event=>{
 });
 document.addEventListener("input",event=>{
   if(event.target.id==="g-name"){ state.profile.name=event.target.value; saveProfile(); }
+  if(event.target.id==="g-year"){ state.profile.birthYear=event.target.value?Number(event.target.value):null; saveProfile(); }
 });
 document.addEventListener("submit",event=>{
   event.preventDefault();
@@ -1401,6 +1442,8 @@ document.addEventListener("submit",event=>{
   if(event.target.id==="profile-form"){
     const data=new FormData(event.target);
     state.profile.name=String(data.get("name")??"").trim();
+    const yr=Number(data.get("year"));
+    state.profile.birthYear=yr?yr:null;
     saveProfile();
     if(needsBarrierFree()) state.mode="stepFree";
     state.dialog=null;

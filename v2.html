@@ -257,6 +257,12 @@ dialog.frame article>div.rowl:first-child{position:sticky;top:0;background:#fff;
 .gtabbar button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2)}
 .gtabbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .gscreen .field{margin-bottom:2px}
+.vlist{display:grid;gap:7px}
+.vrow{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted)}
+.vrow .vi{width:22px;height:22px;border-radius:50%;border:1.5px solid #cfd7e4;display:grid;place-items:center;color:#9aa7ba;flex:none}
+.vrow .vi svg{width:13px;height:13px}
+.vrow.on{color:var(--ink)}
+.vrow.on .vi{background:var(--ok);border-color:var(--ok);color:#fff}
 </style>
 </head>
 <body>
@@ -385,12 +391,13 @@ function readProfile(){
       return {name:String((p&&p.name)||""),
         conditions:Array.isArray(p&&p.conditions)?p.conditions.filter(c=>PROFILE_OPTS.some(o=>o.id===c)):[],
         birthYear:(p&&p.birthYear)||null,
+        gender:String((p&&p.gender)||""),
         ageVerified:Boolean(p&&p.ageVerified),
         disabilityVerified:Boolean(p&&p.disabilityVerified),
         passengers:Array.isArray(p&&p.passengers)?p.passengers:[]};
     }
   }catch{ /* Privater Modus */ }
-  return {name:"",conditions:[],birthYear:null,ageVerified:false,disabilityVerified:false,passengers:[]};
+  return {name:"",conditions:[],birthYear:null,gender:"",ageVerified:false,disabilityVerified:false,passengers:[]};
 }
 function ageFromYear(y){ const n=Number(y); if(!n) return null; return Math.max(0, new Date().getFullYear()-n); }
 function walkBufferPct(){ const c=state.profile.conditions; let p=0; if(c.includes("alter")) p+=15; if(c.includes("kids")) p+=10; return Math.min(p,25); }
@@ -407,15 +414,22 @@ function applyPassenger(pax){
   saveProfile();
 }
 function scanId(){
-  let y=Number(state.profile.birthYear);
-  if(!y) y=1962;
-  state.profile.birthYear=y; state.profile.ageVerified=true;
-  const age=ageFromYear(y);
-  if(age!=null){
-    if(age>60 && !state.profile.conditions.includes("alter")) state.profile.conditions.push("alter");
-    if(age<18 && !state.profile.conditions.includes("kids")) state.profile.conditions.push("kids");
-  }
+  state.profile.ageVerified=true;
+  state.profile.birthYear=1962;
+  state.profile.gender="weiblich";
+  const age=ageFromYear(1962);
+  if(age!=null && age>60 && !state.profile.conditions.includes("alter")) state.profile.conditions.push("alter");
   saveProfile();
+}
+function benefitRows(){
+  const c=state.profile.conditions;
+  const rows=[
+    ["robot","Roboter zum Gate", robotAvailable()],
+    ["pin","Barrierefreier Weg", needsBarrierFree()],
+    ["clock","Mehr Zeit eingeplant", c.includes("alter")||c.includes("kids")],
+    ["walk","Persönliche Route", Boolean(state.profile.ageVerified||state.profile.disabilityVerified)]
+  ];
+  return '<div class="vlist">'+rows.map(row=>'<div class="vrow'+(row[2]?" on":"")+'"><span class="vi">'+icon(row[2]?"check":row[0])+'</span><span>'+row[1]+'</span></div>').join("")+'</div>';
 }
 function scanDisability(){
   state.profile.disabilityVerified=true;
@@ -1139,14 +1153,16 @@ function guideView(){
     return '<div class="gscreen">'+
       '<div class="gs-head"><div class="ob-top"><span class="brand"><img src="'+logo+'" alt="">Reisebegleiter</span></div>'+guideDots(n,idx)+
         '<div class="gs-title">Dein Profil</div>'+
-        '<div class="gs-sub">Verifiziert = mehr Vorteile. Scanne deine Ausweise, dann passen wir Weg und Hilfe an.</div>'+
+        '<div class="gs-sub">Per Ausweis verifizieren — dann planen wir passend und du sicherst dir Vorteile.</div>'+
       '</div>'+
       '<div class="gs-scroll">'+
         '<label class="field">Name <span class="t2" style="font-weight:500">(optional)</span><input id="g-name" value="'+escAttr(state.profile.name)+'" placeholder="Wie dürfen wir dich nennen?" autocomplete="name"></label>'+
-        '<label class="field">Geburtsjahr <span class="t2" style="font-weight:500">(optional)</span><input id="g-year" type="number" inputmode="numeric" min="1900" max="2026" value="'+(state.profile.birthYear??"")+'" placeholder="z. B. 1962"></label>'+
-        '<button class="gopt'+(state.profile.ageVerified?" on":"")+'" type="button" data-action="guide-scan-perso"><span class="gi">'+icon("user")+'</span><span class="gt"><b>Personalausweis scannen</b><small>'+(state.profile.ageVerified?("Alter verifiziert"+(age!=null?(" · "+age+" Jahre"):"")):"Verifiziert dein Alter")+'</small></span><span class="tick">'+(state.profile.ageVerified?icon("check"):"")+'</span></button>'+
-        '<button class="gopt'+(state.profile.disabilityVerified?" on":"")+'" type="button" data-action="guide-scan-disability"><span class="gi">'+icon("pin")+'</span><span class="gt"><b>Behindertenausweis scannen</b><small>'+(state.profile.disabilityVerified?"Gehbehinderung erkannt — barrierefrei ist Standard":"Liest eine Gehbehinderung automatisch")+'</small></span><span class="tick">'+(state.profile.disabilityVerified?icon("check"):"")+'</span></button>'+
-        '<div class="gnote">Verifiziert = mehr Vorteile: Roboter zum Gate, barrierefreier Weg, mehr Zeit eingeplant.</div>'+
+        '<button class="gopt'+(state.profile.ageVerified?" on":"")+'" type="button" data-action="guide-scan-perso"><span class="gi">'+icon("user")+'</span><span class="gt"><b>Personalausweis scannen</b><small>'+(state.profile.ageVerified?"Verifiziert — Alter &amp; Geschlecht übernommen":"Verifiziert Alter &amp; Geschlecht")+'</small></span><span class="tick">'+(state.profile.ageVerified?icon("check"):"")+'</span></button>'+
+        (state.profile.ageVerified?'<div class="gnote" style="text-align:left">'+icon("user")+' Alter '+(age??"—")+' Jahre · Geschlecht '+escAttr(state.profile.gender||"—")+'</div>':"")+
+        '<button class="gopt'+(state.profile.disabilityVerified?" on":"")+'" type="button" data-action="guide-scan-disability"><span class="gi">'+icon("pin")+'</span><span class="gt"><b>Behindertenausweis scannen</b><small>'+(state.profile.disabilityVerified?"Verifiziert — Gehbehinderung erkannt":"Liest eine Gehbehinderung automatisch")+'</small></span><span class="tick">'+(state.profile.disabilityVerified?icon("check"):"")+'</span></button>'+
+        (state.profile.disabilityVerified?'<div class="gnote" style="text-align:left">'+icon("pin")+' Merkzeichen G · Gehbehinderung — barrierefrei ist Standard</div>':"")+
+        '<div class="sect">Deine Vorteile</div>'+
+        benefitRows()+
       '</div>'+
       '<div class="gs-foot">'+
         '<button class="b1" type="button" data-action="guide-next">Fertig — weiter</button>'+
@@ -1314,16 +1330,15 @@ function dialogContent(){
       '<button class="b2" type="button" data-action="show-'+state.item.id+'" style="width:100%">Auf Karte zeigen</button>'];
     case "login": {
       return ["Anmelden & Profil",
-        '<p class="t2">Melde dich an und hinterlege, was wir für deinen Weg wissen sollen. In dieser Demo bleibt alles lokal im Browser gespeichert.</p>'+
+        '<p class="t2">Hier bleibt alles lokal im Browser. Per Ausweis verifizieren — dann planen wir passend und du sicherst dir Vorteile.</p>'+
         '<form id="profile-form" class="stack">'+
           '<label class="field">Name<input name="name" value="'+escAttr(state.profile.name)+'" placeholder="Dein Name" autocomplete="name"></label>'+
-          '<label class="field">Geburtsjahr <span class="t2" style="font-weight:500">(optional)</span><input name="year" type="number" inputmode="numeric" min="1900" max="2026" value="'+(state.profile.birthYear??"")+'" placeholder="z. B. 1962"></label>'+
-          '<div class="sect">Per Ausweis verifizieren</div>'+
           '<div class="condgrid">'+
-            '<button class="cond" type="button" aria-pressed="'+state.profile.ageVerified+'" data-action="verify-age-top"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">Personalausweis scannen</span><span class="t2">'+(state.profile.ageVerified?"Alter verifiziert":"Verifiziert dein Alter")+'</span></span></button>'+
-            '<button class="cond" type="button" aria-pressed="'+state.profile.disabilityVerified+'" data-action="verify-disability-top"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">Behindertenausweis scannen</span><span class="t2">'+(state.profile.disabilityVerified?"Gehbehinderung erkannt — barrierefrei ist Standard":"Liest eine Gehbehinderung automatisch")+'</span></span></button>'+
+            '<button class="cond" type="button" aria-pressed="'+state.profile.ageVerified+'" data-action="verify-age-top"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">Personalausweis scannen</span><span class="t2">'+(state.profile.ageVerified?("Verifiziert · Alter "+(ageFromYear(state.profile.birthYear)??"—")+" · "+escAttr(state.profile.gender||"—")):"Verifiziert Alter & Geschlecht")+'</span></span></button>'+
+            '<button class="cond" type="button" aria-pressed="'+state.profile.disabilityVerified+'" data-action="verify-disability-top"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">Behindertenausweis scannen</span><span class="t2">'+(state.profile.disabilityVerified?"Verifiziert · Gehbehinderung — barrierefrei Standard":"Liest eine Gehbehinderung automatisch")+'</span></span></button>'+
           '</div>'+
-          '<div class="gnote">Verifiziert = mehr Vorteile: Roboter zum Gate, barrierefreier Weg, mehr Zeit.</div>'+
+          '<div class="sect">Deine Vorteile</div>'+
+          benefitRows()+
           '<button class="b1" type="submit">Speichern</button>'+
         '</form>'+
         '<button class="b3" type="button" data-action="welcome-open" style="width:100%">Reisebegleiter erneut zeigen</button>'+
@@ -1407,7 +1422,7 @@ document.addEventListener("click",event=>{
       case "welcome-open": state.dialog="welcome"; break;
       case "welcome-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; break;
       case "welcome-later": markOnboarded(); state.dialog=null; break;
-      case "verify-age-top": { const el=document.querySelector('#profile-form input[name=year]'); if(el&&el.value) state.profile.birthYear=Number(el.value); scanId(); break; }
+      case "verify-age-top": scanId(); break;
       case "verify-disability-top": scanDisability(); break;
       case "trip-stops": { const f=state.flights.find(x=>x.no===control.dataset.flight); if(f){ if(state.gate!==f.gate) selectGate(f.gate); state.tab="trip"; state.dialog="stops"; } break; }
       case "edit-route": state.active=false; break;
@@ -1446,7 +1461,6 @@ document.addEventListener("change",event=>{
 });
 document.addEventListener("input",event=>{
   if(event.target.id==="g-name"){ state.profile.name=event.target.value; saveProfile(); }
-  if(event.target.id==="g-year"){ state.profile.birthYear=event.target.value?Number(event.target.value):null; saveProfile(); }
 });
 document.addEventListener("submit",event=>{
   event.preventDefault();
@@ -1459,8 +1473,6 @@ document.addEventListener("submit",event=>{
   if(event.target.id==="profile-form"){
     const data=new FormData(event.target);
     state.profile.name=String(data.get("name")??"").trim();
-    const yr=Number(data.get("year"));
-    state.profile.birthYear=yr?yr:null;
     saveProfile();
     if(needsBarrierFree()) state.mode="stepFree";
     state.dialog=null;

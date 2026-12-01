@@ -326,6 +326,17 @@ dialog.frame.win .grab{position:sticky;top:0}
 .navfoot .eta{display:grid;justify-items:end;line-height:1.15}
 .navfoot .eta b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .navfoot .eta small{font-size:11px;color:var(--muted)}
+.navstops{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.navstops .nslabel{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#c8d4ea;text-transform:uppercase;letter-spacing:.05em}
+.navstops .nschip{display:inline-flex;align-items:center;gap:5px;background:#ffffff24;color:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600}
+.navstops .nschip svg{width:14px;height:14px}
+.navstops .nschip b{font-weight:800}
+.navstops .nschip.next{background:#0a5aff;box-shadow:0 6px 18px #0a5aff66}
+.navmeet{display:flex;align-items:center;gap:10px;background:#0a5aff;color:#fff;border-radius:14px;padding:11px 13px;box-shadow:0 10px 24px #0a5aff55}
+.navmeet svg{width:22px;height:22px;flex:none}
+.navmeet .grow{display:grid;gap:1px}
+.navmeet b{font-size:14px}
+.navmeet small{color:#dbe7ff;font-size:12px}
 </style>
 </head>
 <body>
@@ -360,7 +371,6 @@ dialog.frame.win .grab{position:sticky;top:0}
 <div class="app" id="app">
 <main id="screen"></main>
 <nav id="tabs" aria-label="Hauptnavigation"></nav>
-<button id="gfloat" class="gfloat" type="button" data-action="guide-open" hidden>🧭 Reisebegleiter</button>
 </div>
 <dialog id="overlay" aria-labelledby="dialog-title"></dialog>
 <script>
@@ -1281,6 +1291,7 @@ function guideView(compact){
       (stops?kv("shop",stops+" Zwischenstopp"+(stops>1?"s":"")):"")+
       (state.profile.conditions.includes("luggage")?kv("cart","Tipp: Der nächste Gepäckwagen (T1) steht auf deinem Weg."):"")+
       kv("robot",state.robot?ROBOTS[state.robot].name:"Ohne Roboter")+
+      (state.robot?kv("pin","Du triffst dich in ca. 4 Min. am Treffpunkt (Info-Schalter B) — Details in der Navigation."):"")+
       '<button class="b1" type="button" data-action="guide-start">'+icon("plane")+'Navigation starten</button>'
     )+'</div>';
 }
@@ -1315,6 +1326,8 @@ function cameraView(){
     '<div class="navcard"><span class="ni">'+icon(next.ic)+'</span><span class="grow">'+
       '<span class="big">Noch '+(next.m||100)+' m '+navVerb(next.ic)+'</span>'+
       '<span class="sm">'+(after?("Danach: "+after.t):("Ziel erreicht · Ebene 2"))+'</span></span></div>'+
+    (state.robot?'<div class="navmeet">'+icon("robot")+'<span class="grow"><b>Treffpunkt: Info-Schalter B</b><small>'+ROBOTS[state.robot].name+' · in ca. 4 Min.</small></span></div>':"")+
+    (state.stops.length?'<div class="navstops"><span class="nslabel">'+icon("pin")+'Zwischenstopps</span>'+state.stops.map((p,i)=>'<span class="nschip'+(i===0?" next":"")+'">'+icon(p.type)+p.label+' <b>+'+p.minutes+'</b></span>').join("")+'</div>':"")+
     '<div class="navlane"><svg viewBox="0 0 120 210" aria-hidden="true">'+
       '<path d="M60 195V72" stroke="#0a5aff" stroke-width="16" stroke-linecap="round" fill="none"/>'+
       '<path d="M60 72 34 102M60 72l26 30" stroke="#0a5aff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
@@ -1450,7 +1463,7 @@ function render(){
   const full=!repeat && (guide || state.dialog==="welcome" || state.dialog==="target" || state.dialog==="camera");
   overlay.classList.toggle("full",!!full);
   overlay.classList.toggle("frame",!full && (!!state.dialog || guide));
-  overlay.classList.toggle("win",repeat && (guide || state.dialog==="welcome" || state.dialog==="target"));
+  overlay.classList.toggle("win",repeat && (guide || (!!state.dialog && state.dialog!=="camera")));
   const openOverlay=()=>{ if(!overlay.open) overlay.showModal(); };
   if(guide){
     overlay.innerHTML='<article>'+(repeat?'<div class="grab"></div>':'')+(repeat?inlineize(guideView(true)):guideView(false))+'</article>'; openOverlay();
@@ -1466,8 +1479,6 @@ function render(){
       '<button type="button" data-action="close" aria-label="Schließen" style="color:#6b7a90;width:34px;height:34px;display:grid;place-items:center">'+icon("x")+'</button></div>'+body+'</article>';
     openOverlay();
   } else if(overlay.open) overlay.close();
-  const gf=document.getElementById("gfloat");
-  if(gf) gf.hidden = !(state.guided && state.guideStarted && state.gstep===null);
   applySheet();
 }
 

@@ -330,6 +330,10 @@ dialog.frame.win .grab{position:sticky;top:0}
 .navfoot .eta{display:grid;justify-items:end;line-height:1.15}
 .navfoot .eta b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .navfoot .eta small{font-size:11px;color:var(--muted)}
+.destbar{display:flex;align-items:center;gap:9px;margin-top:9px;background:#0d1424;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 8px 22px #0b173a33;font-size:13.5px;font-weight:600}
+.destbar svg{width:18px;height:18px;flex:none}
+.destbar .grow{flex:1;min-width:0}
+.destbar button{color:#fff;opacity:.8;flex:none}
 .navstops{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .navstops .nslabel{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#c8d4ea;text-transform:uppercase;letter-spacing:.05em}
 .navstops .nschip{display:inline-flex;align-items:center;gap:5px;background:#ffffff24;color:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600}
@@ -414,7 +418,7 @@ const points = [
   {id:"cart", type:"cart", x:110, y:640, label:"Gepäckwagen T1", crowd:"Verfügbar", minutes:1, key:true},
   {id:"cart2", type:"cart", x:600, y:520, label:"Gepäckwagen T2", crowd:"Verfügbar", minutes:3}
 ];
-const TYPE_LABEL = {wc:"WC", coffee:"Cafés", shop:"Shops", hotel:"Hotels", chill:"Chill", cart:"Gepäckwagen"};
+const TYPE_LABEL = {wc:"WC", coffee:"Cafés", shop:"Shops", hotel:"Hotels", chill:"Ruhebereiche", cart:"Gepäckwagen"};
 const FILTER_ORDER = ["wc","coffee","shop","hotel","chill","cart"];
 const MAX_FLIGHTS = 6;
 const demoFlights = [
@@ -547,7 +551,7 @@ const state={
   tab:"map", gate:null, flights:readFlights(), pending:false, pendingFlight:null,
   mode:"fast", stops:[], active:false, arrived:false, robot:null,
   filter:null, discover:"coffee", crowd:"all", sort:"near", term:"", stopTab:"typical",
-  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false, tripSource:null,
+  dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false, tripSource:null, dest:null,
   profile:readProfile(), scannedAt:0, robotAfterTarget:false, gProfileForm:false, robotTouched:false,
   onboarded:(function(){try{return localStorage.getItem("gate2gate-onboarded")==="1";}catch{return false;}})(),
   guideDone:(function(){try{return localStorage.getItem("gate2gate-guided")==="1";}catch{return false;}})(),
@@ -889,6 +893,7 @@ function toolsView(){
     '<button type="button" data-action="zoom-out" aria-label="verkleinern">−</button>'+
     '<button type="button" data-action="zoom-reset" aria-label="zurücksetzen">⟲</button></div>';
 }
+function destBar(){ const p=points.find(x=>x.id===state.dest); return '<div class="destbar">'+icon("pin")+'<span class="grow">Navigation zu '+(p?p.label:"")+'</span><button type="button" data-action="dest-clear" aria-label="Navigation beenden">'+icon("x")+'</button></div>'; }
 function mainPills(){
   const base=[["wc","WC"],["coffee","Essen & Trinken"]];
   let html=base.map(([id,label])=>'<button class="pill" type="button" aria-pressed="'+(state.filter===id)+'" data-action="filter-'+id+'">'+icon(id)+label+'</button>').join("");
@@ -906,6 +911,7 @@ function mapScreen(){
         '<form class="searchbar" role="search" id="search"><label>'+icon("search")+'<input name="query" placeholder="Ort, Gate oder Flug suchen" aria-label="Ort, Gate oder Flug suchen" autocomplete="off"></label>'+
         '<button class="scan" type="button" data-action="scan">'+icon("scan")+'Scan</button></form>'+
         '<div class="pillbar">'+mainPills()+'</div>'+
+        (state.dest?destBar():"")+
       '</div>'+
       toolsView()+
       (state.toast?toastView():"")+
@@ -1432,8 +1438,9 @@ function dialogContent(){
         '<div class="t2">'+p.crowd+' · +'+p.minutes+' Min. Umweg</div>'+
         (placeLine(p)?'<div class="t">'+placeLine(p)+'</div>':"")+
         (p.coupon?'<div class="strip"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+p.coupon+'</div><div class="t2">10 % Coupon für den Pitch</div></div></div>':"")+
-        '<div class="b1" data-action="add-place" role="button">+ Als Zwischenstopp hinzufügen</div>'+
-        (state.gate?'':'<p class="t2">Tippe zum Hinzufügen — danach wählst du dein Ziel-Gate.</p>')+
+        (state.gate
+          ? '<div class="b1" data-action="add-place" role="button">+ Als Zwischenstopp hinzufügen</div>'
+          : '<div class="b1" data-action="nav-place" role="button">'+icon("compass")+'Hinnavigieren</div><p class="t2">Noch keine Reise geplant — wir bringen dich direkt hin.</p>')+
         '<button class="b2" type="button" data-action="show-'+p.id+'" style="width:100%">Auf Karte zeigen</button>'];
     }
     case "coupon": return ["10 % Coupon",'<p class="t">'+state.item.label+'</p><div class="strip"><span class="iconbox">'+icon("ticket")+'</span><div class="grow"><div class="t">'+state.item.coupon+'</div><div class="t2">Beispielcode für den Pitch</div></div></div>'+
@@ -1529,7 +1536,9 @@ document.addEventListener("click",event=>{
       case "scan-more": { const f=nextScanFlight(); addFlightByNo(f.no); applyPassenger(f.pax); state.tripSource="scan"; state.scannedAt=Date.now(); state.dialog="scan-result"; break; }
       case "just-gate": state.pending=false; state.pendingFlight=null; maybeTimeHint(); break;
       case "fast": case "quiet": case "stepFree": state.mode=action; break;
-      case "add-place": addStop(state.item); if(state.gate){ state.dialog=null; } else { state.dialog="gateinput"; state.notice="Zwischenstopp gemerkt — wähle dein Ziel-Gate."; } break;
+      case "add-place": addStop(state.item); state.dialog=null; break;
+      case "nav-place": state.dest=state.item.id; state.tab="map"; state.filter=state.item.type; state.dialog=null; state.sheet="mid"; break;
+      case "dest-clear": state.dest=null; break;
       case "start": if(robotAvailable() && !state.robot){ state.dialog="robotOffer"; } else { state.active=true; state.sheet="mid"; } break;
       case "start-anyway": state.dialog=null; state.active=true; state.sheet="mid"; break;
       case "target": state.dialog="target"; break;

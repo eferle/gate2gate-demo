@@ -312,6 +312,17 @@ dialog.frame article>div.rowl:first-child{position:sticky;top:0;background:#fff;
 .li .chev svg{width:16px;height:16px}
 .li input.iosin{flex:1;min-width:0;border:0;background:transparent;text-align:right;font:inherit;font-size:15px;color:#000}
 .li input.iosin::placeholder{color:#c4c4c8}
+.onboard.inline{position:static;inset:auto;background:none;padding:0;overflow:visible;gap:10px}
+.onboard.inline .ob-top{justify-content:flex-start}
+.onboard.inline .ob-hero{flex:none;justify-content:flex-start;align-items:flex-start;text-align:left;gap:5px}
+.onboard.inline .ob-hero h1{font-size:22px}
+.onboard.inline .ob-hero .t2{max-width:none}
+.gscreen.inline{position:static;inset:auto;background:none;height:auto;gap:10px}
+.gscreen.inline .gs-scroll{overflow:visible;max-height:none;padding:0}
+.gscreen.inline .gs-foot{background:none;padding:8px 0 0}
+.navfoot .eta{display:grid;justify-items:end;line-height:1.15}
+.navfoot .eta b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.navfoot .eta small{font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -506,6 +517,7 @@ function hasProfile(){ return Boolean(state.profile.name || state.profile.condit
 function robotAvailable(){ const c=state.profile.conditions; return c.includes("stepFree")||c.includes("kids")||c.includes("alter"); }
 function distKm(la1,lo1,la2,lo2){ const R=6371,rad=x=>x*Math.PI/180; const dLa=rad(la2-la1),dLo=rad(lo2-lo1); const a=Math.sin(dLa/2)**2+Math.cos(rad(la1))*Math.cos(rad(la2))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
 function markOnboarded(){ state.onboarded=true; try{ localStorage.setItem("gate2gate-onboarded","1"); }catch{} }
+function markGuided(){ state.guideDone=true; try{ localStorage.setItem("gate2gate-guided","1"); }catch{} }
 function needsBarrierFree(){ const c=state.profile.conditions; return c.includes("stepFree"); }
 function recommendRobot(){ return needsBarrierFree() ? "porter" : "guide"; }
 function escAttr(value){ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
@@ -521,6 +533,7 @@ const state={
   dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false,
   profile:readProfile(), scannedAt:0, robotAfterTarget:false, gProfileForm:false, robotTouched:false,
   onboarded:(function(){try{return localStorage.getItem("gate2gate-onboarded")==="1";}catch{return false;}})(),
+  guideDone:(function(){try{return localStorage.getItem("gate2gate-guided")==="1";}catch{return false;}})(),
   guided:true, guideStarted:false, gstep:null
 };
 if(needsBarrierFree()) state.mode="stepFree";
@@ -969,6 +982,8 @@ function routeLengthMeters(){
 }
 function levelLabel(){ return "Ebene 2 · Pier"; }
 function navVerb(ic){ return ic==="turn"?"rechts abbiegen":(ic==="escalator"||ic==="up")?"bis zur Rolltreppe":"geradeaus"; }
+function nextStopLabel(){ const s=state.stops[0]; return s? s.label : ("Gate "+(state.gate??"B12")); }
+function arrivalTime(){ const d=new Date(Date.now()+walkingMinutes()*60000); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 function navSteps(){
   if(!state.gate) return [];
   const gate=state.gate, total=routeLengthMeters(), lift=state.mode==="stepFree";
@@ -1282,8 +1297,8 @@ function handleGuide(action,control){
   if(action==="guide-more-stops"){ state.gStopMore=true; state.gStopCat="all"; return; }
   if(action==="guide-less-stops"){ state.gStopMore=false; return; }
   if(action==="guide-cat"){ state.gStopCat=control.dataset.val; return; }
-  if(action==="guide-start"){ state.gstep=null; state.guideStarted=true; state.active=true; state.sheet="mid"; state.dialog="camera"; return; }
-  if(action==="guide-exit"){ state.gstep=null; state.guideStarted=true; return; }
+  if(action==="guide-start"){ markGuided(); state.gstep=null; state.guideStarted=true; state.active=true; state.sheet="mid"; state.tab="map"; state.dialog=null; return; }
+  if(action==="guide-exit"){ markGuided(); state.gstep=null; state.guideStarted=true; return; }
 }
 function cameraView(){
   const gate=state.gate??"B12";
@@ -1301,7 +1316,8 @@ function cameraView(){
       '<path d="M60 72 34 102M60 72l26 30" stroke="#0a5aff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
       '<circle cx="60" cy="195" r="20" fill="#0a5aff" opacity=".18"/><circle cx="60" cy="195" r="9" fill="#0a5aff"/></svg></div>'+
     '<div class="navfoot"><span class="level">'+icon("escalator")+'Ebene 2</span><span class="grow">'+
-      '<span class="t">'+next.t+'</span><span class="t2">'+(after?("Danach: "+after.t):"Gleich am Gate")+'</span></span></div>'+
+      '<span class="t">'+next.t+'</span><span class="t2">Nächster Stopp: '+nextStopLabel()+'</span></span>'+
+      '<span class="eta"><b>'+arrivalTime()+'</b><small>Ankunft</small></span></div>'+
     '</div>';
 }
 function dialogContent(){
@@ -1374,9 +1390,8 @@ function dialogContent(){
         '<div class="t2">Demo-Gates: B4, B7, B12.</div><p id="gate-error" class="notice err" role="status" hidden>Dieses Gate kennt die Demo nicht. Probier B4, B7 oder B12.</p>'+
         '<button class="b1" type="submit">Übernehmen</button></form>'];
     }
-    case "welcome": return ["Hey 👋",
-      '<div class="t2">Schön, dass du da bist. Plane deine Reise — scanne deine Bordkarte oder gib dein Gate ein.</div>'+
-      '<div class="b1" data-action="welcome-plan" role="button">'+icon("plane")+'Reise planen</div>'];
+    case "welcome": return ["Reisebegleiter",
+      '<button class="stopcard" type="button" data-action="welcome-plan"><span class="iconbox">'+icon("plane")+'</span><span class="grow"><span class="t">Reise vorher planen</span><span class="t2">Anschluss hinzufügen — Bordkarte scannen oder Gate</span></span><span class="plus">Loslegen</span></button>'];
     case "target": return ["Reise hinzufügen",
       '<div class="t2">Wie möchtest du deinen Anschluss hinzufügen?</div>'+
       '<div class="b1" data-action="scan" role="button">'+icon("scan")+'Bordkarte scannen</div>'+
@@ -1423,17 +1438,21 @@ function render(){
     if(state.gate){ state.gstep="route"; state.guideStarted=true; state.dialog=null; }
   }
   const guide=state.guided && state.gstep!==null;
+  const repeat=state.guideDone;
+  const guideInline=guide && repeat;
   screen.innerHTML={map:mapScreen,trip:tripScreen,discover:discoverScreen}[state.tab]();
   tabs.innerHTML=[["map","Karte","map"],["trip","Reise","plane"],["discover","Entdecken","compass"]]
     .map(([id,label,symbol])=>'<button type="button" data-action="tab-'+id+'" '+(state.tab===id?'aria-current="page"':'')+'>'+icon(symbol)+label+'</button>').join("");
-  const full=guide || state.dialog==="camera" || state.dialog==="welcome" || state.dialog==="target";
+  const full=(guide && !repeat) || state.dialog==="camera" || state.dialog==="target" || (state.dialog==="welcome" && !repeat);
   overlay.classList.toggle("full",full);
-  overlay.classList.toggle("frame",!full && !!state.dialog);
+  overlay.classList.toggle("frame",!full && (!!state.dialog || guide));
   if(guide){
-    overlay.innerHTML='<article>'+guideView()+'</article>';
+    let gv=guideView();
+    if(guideInline) gv=gv.replace('<div class="onboard">','<div class="onboard inline">').replace('<div class="gscreen">','<div class="gscreen inline">');
+    overlay.innerHTML='<article>'+(guideInline?'<div class="grab"></div>':'')+gv+'</article>';
     if(!overlay.open) overlay.showModal();
   } else if(state.dialog){
-    if(state.dialog==="welcome"){ overlay.innerHTML='<article>'+welcomeView()+'</article>'; }
+    if(state.dialog==="welcome" && !repeat){ overlay.innerHTML='<article>'+welcomeView()+'</article>'; }
     else if(state.dialog==="target"){ overlay.innerHTML='<article>'+targetView()+'</article>'; }
     else if(full){ overlay.innerHTML='<article>'+cameraView()+'</article>'; }
     else {
@@ -1490,7 +1509,7 @@ document.addEventListener("click",event=>{
       case "start-anyway": state.dialog=null; state.active=true; state.sheet="mid"; break;
       case "target": state.dialog="target"; break;
       case "welcome-open": state.dialog="welcome"; break;
-      case "welcome-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; break;
+      case "welcome-plan": markOnboarded(); state.tab="trip"; state.dialog="target"; state.guideStarted=false; break;
       case "welcome-later": markOnboarded(); state.dialog=null; break;
       case "verify-age-top": scanId(); break;
       case "verify-disability-top": scanDisability(); break;

@@ -263,6 +263,33 @@ dialog.frame article>div.rowl:first-child{position:sticky;top:0;background:#fff;
 .vrow .vi svg{width:13px;height:13px}
 .vrow.on{color:var(--ink)}
 .vrow.on .vi{background:var(--ok);border-color:var(--ok);color:#fff}
+.profhero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#0a5aff,#4a80ff);color:#fff;border-radius:20px;padding:15px 17px;box-shadow:0 12px 30px #0a5aff33}
+.profhero .ring{width:54px;height:54px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff22;border:3px solid #ffffff88;font-weight:800;font-size:15px}
+.profhero .ring.full{border-color:#fff;background:#ffffff33}
+.profhero .grow{flex:1;display:grid;gap:2px}
+.profhero .grow b{font-size:15.5px}
+.profhero .grow small{font-size:12.5px;color:#e6efff}
+.vcard{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 18px #1018280f}
+.vcard .vi2{width:46px;height:46px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.vcard .vi2 svg{width:24px;height:24px}
+.vcard .grow{flex:1;min-width:0;display:grid;gap:2px}
+.vcard .grow b{font-size:15px}
+.vcard .grow small{font-size:12.5px;color:var(--muted)}
+.vcard .pillv{flex:none;font-weight:700;font-size:12.5px;border-radius:999px;padding:7px 13px;background:var(--accent);color:#fff}
+.vcard.on{border-color:var(--ok)}
+.vcard.on .vi2{background:#e7f7ee;color:var(--ok)}
+.vcard.on .pillv{background:var(--ok)}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 0 59px}
+.dchip{display:inline-flex;align-items:center;gap:5px;background:var(--accent-soft);color:#1d369c;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650}
+.dchip svg{width:13px;height:13px}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.vtile{display:flex;flex-direction:column;gap:7px;border:1.5px solid var(--line);border-radius:16px;padding:12px;background:#fff;opacity:.55}
+.vtile .ti{width:30px;height:30px;border-radius:10px;background:#f1f4f9;display:grid;place-items:center;color:#9aa7ba}
+.vtile .ti svg{width:17px;height:17px}
+.vtile b{font-size:13px;font-weight:700}
+.vtile small{font-size:11.5px;color:var(--muted)}
+.vtile.on{opacity:1;border-color:var(--ok);background:#f2fbf6}
+.vtile.on .ti{background:var(--ok);color:#fff}
 </style>
 </head>
 <body>
@@ -421,15 +448,26 @@ function scanId(){
   if(age!=null && age>60 && !state.profile.conditions.includes("alter")) state.profile.conditions.push("alter");
   saveProfile();
 }
-function benefitRows(){
+function unlockedCount(){ const c=state.profile.conditions; let n=0; if(robotAvailable())n++; if(needsBarrierFree())n++; if(c.includes("alter")||c.includes("kids"))n++; if(state.profile.ageVerified||state.profile.disabilityVerified)n++; return n; }
+function profHero(){
+  const n=unlockedCount();
+  return '<div class="profhero"><div class="ring'+(n>=4?" full":"")+'">'+n+'/4</div><div class="grow"><b>Vorteile freischalten</b><small>Je mehr du verifizierst, desto besser passt dein Weg.</small></div></div>';
+}
+function vcard(action,on,ic,title,sub,chips){
+  return '<button class="vcard'+(on?" on":"")+'" type="button" data-action="'+action+'">'+
+    '<span class="vi2">'+icon(ic)+'</span><span class="grow"><b>'+title+'</b><small>'+sub+'</small></span>'+
+    '<span class="pillv">'+(on?"✓ Verifiziert":"Scannen")+'</span></button>'+
+    (on&&chips&&chips.length?'<div class="dchips">'+chips.map(c=>'<span class="dchip">'+icon(c[0])+c[1]+'</span>').join("")+'</div>':"");
+}
+function benefitTiles(){
   const c=state.profile.conditions;
-  const rows=[
-    ["robot","Roboter zum Gate", robotAvailable()],
-    ["pin","Barrierefreier Weg", needsBarrierFree()],
-    ["clock","Mehr Zeit eingeplant", c.includes("alter")||c.includes("kids")],
-    ["walk","Persönliche Route", Boolean(state.profile.ageVerified||state.profile.disabilityVerified)]
+  const tiles=[
+    ["robot","Roboter","zum Gate",robotAvailable()],
+    ["pin","Barrierefrei","ohne Treppen",needsBarrierFree()],
+    ["clock","Mehr Zeit","eingeplant",c.includes("alter")||c.includes("kids")],
+    ["walk","Persönliche","Route",Boolean(state.profile.ageVerified||state.profile.disabilityVerified)]
   ];
-  return '<div class="vlist">'+rows.map(row=>'<div class="vrow'+(row[2]?" on":"")+'"><span class="vi">'+icon(row[2]?"check":row[0])+'</span><span>'+row[1]+'</span></div>').join("")+'</div>';
+  return '<div class="vgrid">'+tiles.map(t=>'<div class="vtile'+(t[3]?" on":"")+'"><span class="ti">'+icon(t[3]?"check":t[0])+'</span><b>'+t[1]+'</b><small>'+t[2]+'</small></div>').join("")+'</div>';
 }
 function scanDisability(){
   state.profile.disabilityVerified=true;
@@ -455,7 +493,7 @@ const state={
   mode:"fast", stops:[], active:false, arrived:false, robot:null,
   filter:null, discover:"coffee", crowd:"all", sort:"near", term:"", stopTab:"typical",
   dialog:null, item:null, notice:"", arrivedNote:null, toast:null, sheet:"mid", mapMoved:false,
-  profile:readProfile(), scannedAt:0, robotAfterTarget:false, gProfileForm:false,
+  profile:readProfile(), scannedAt:0, robotAfterTarget:false, gProfileForm:false, robotTouched:false,
   onboarded:(function(){try{return localStorage.getItem("gate2gate-onboarded")==="1";}catch{return false;}})(),
   guided:true, guideStarted:false, gstep:null
 };
@@ -1156,13 +1194,12 @@ function guideView(){
         '<div class="gs-sub">Per Ausweis verifizieren — dann planen wir passend und du sicherst dir Vorteile.</div>'+
       '</div>'+
       '<div class="gs-scroll">'+
+        profHero()+
         '<label class="field">Name <span class="t2" style="font-weight:500">(optional)</span><input id="g-name" value="'+escAttr(state.profile.name)+'" placeholder="Wie dürfen wir dich nennen?" autocomplete="name"></label>'+
-        '<button class="gopt'+(state.profile.ageVerified?" on":"")+'" type="button" data-action="guide-scan-perso"><span class="gi">'+icon("user")+'</span><span class="gt"><b>Personalausweis scannen</b><small>'+(state.profile.ageVerified?"Verifiziert — Alter &amp; Geschlecht übernommen":"Verifiziert Alter &amp; Geschlecht")+'</small></span><span class="tick">'+(state.profile.ageVerified?icon("check"):"")+'</span></button>'+
-        (state.profile.ageVerified?'<div class="gnote" style="text-align:left">'+icon("user")+' Alter '+(age??"—")+' Jahre · Geschlecht '+escAttr(state.profile.gender||"—")+'</div>':"")+
-        '<button class="gopt'+(state.profile.disabilityVerified?" on":"")+'" type="button" data-action="guide-scan-disability"><span class="gi">'+icon("pin")+'</span><span class="gt"><b>Behindertenausweis scannen</b><small>'+(state.profile.disabilityVerified?"Verifiziert — Gehbehinderung erkannt":"Liest eine Gehbehinderung automatisch")+'</small></span><span class="tick">'+(state.profile.disabilityVerified?icon("check"):"")+'</span></button>'+
-        (state.profile.disabilityVerified?'<div class="gnote" style="text-align:left">'+icon("pin")+' Merkzeichen G · Gehbehinderung — barrierefrei ist Standard</div>':"")+
+        vcard("guide-scan-perso", state.profile.ageVerified, "user", "Personalausweis", (state.profile.ageVerified?"Alter & Geschlecht übernommen":"Verifiziert Alter & Geschlecht"), (age!=null?[["user","Alter "+age],["user","Geschlecht "+(state.profile.gender||"—")]]:[]))+
+        vcard("guide-scan-disability", state.profile.disabilityVerified, "pin", "Behindertenausweis", (state.profile.disabilityVerified?"Gehbehinderung erkannt":"Liest eine Gehbehinderung automatisch"), (state.profile.disabilityVerified?[["pin","Merkzeichen G"],["pin","Barrierefrei als Standard"]]:[]))+
         '<div class="sect">Deine Vorteile</div>'+
-        benefitRows()+
+        benefitTiles()+
       '</div>'+
       '<div class="gs-foot">'+
         '<button class="b1" type="button" data-action="guide-next">Fertig — weiter</button>'+
@@ -1204,9 +1241,9 @@ function handleGuide(action,control){
     if(kind==="route"){ state.mode=val; state.gstep=guideNextKey(); return; }
     if(kind==="need"){ const list=state.profile.conditions; const at=list.indexOf(val); if(at>=0) list.splice(at,1); else list.push(val); saveProfile(); syncLuggageStop(); if(needsBarrierFree()) state.mode="stepFree"; return; }
     if(kind==="stop"){ const p=points.find(x=>x.id===val); if(p){ state.stops.some(s=>s.id===val) ? removeStop(val) : addStop(p); } return; }
-    if(kind==="robot"){ state.robot = val==="none" ? null : val; state.gstep=guideNextKey(); return; }
+    if(kind==="robot"){ state.robotTouched=true; state.robot = val==="none" ? null : val; state.gstep=guideNextKey(); return; }
   }
-  if(action==="guide-next"){ if(state.gstep==="profile"){ saveProfile(); state.gProfileForm=false; } state.gstep=guideNextKey(); return; }
+  if(action==="guide-next"){ if(state.gstep==="profile"){ saveProfile(); state.gProfileForm=false; } const nx=guideNextKey(); if(nx==="robot" && !state.robotTouched && robotAvailable()) state.robot=recommendRobot(); state.gstep=nx; return; }
   if(action==="guide-profile-open"){ state.gProfileForm=true; return; }
   if(action==="guide-profile-back"){ state.gProfileForm=false; return; }
   if(action==="guide-scan-perso"){ scanId(); return; }
@@ -1330,15 +1367,14 @@ function dialogContent(){
       '<button class="b2" type="button" data-action="show-'+state.item.id+'" style="width:100%">Auf Karte zeigen</button>'];
     case "login": {
       return ["Anmelden & Profil",
-        '<p class="t2">Hier bleibt alles lokal im Browser. Per Ausweis verifizieren — dann planen wir passend und du sicherst dir Vorteile.</p>'+
+        '<p class="t2">Hier bleibt alles lokal im Browser. Verifiziere per Ausweis — dann planen wir passend und du sicherst dir Vorteile.</p>'+
+        profHero()+
         '<form id="profile-form" class="stack">'+
           '<label class="field">Name<input name="name" value="'+escAttr(state.profile.name)+'" placeholder="Dein Name" autocomplete="name"></label>'+
-          '<div class="condgrid">'+
-            '<button class="cond" type="button" aria-pressed="'+state.profile.ageVerified+'" data-action="verify-age-top"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">Personalausweis scannen</span><span class="t2">'+(state.profile.ageVerified?("Verifiziert · Alter "+(ageFromYear(state.profile.birthYear)??"—")+" · "+escAttr(state.profile.gender||"—")):"Verifiziert Alter & Geschlecht")+'</span></span></button>'+
-            '<button class="cond" type="button" aria-pressed="'+state.profile.disabilityVerified+'" data-action="verify-disability-top"><span class="tick">'+icon("check")+'</span><span class="grow"><span class="t">Behindertenausweis scannen</span><span class="t2">'+(state.profile.disabilityVerified?"Verifiziert · Gehbehinderung — barrierefrei Standard":"Liest eine Gehbehinderung automatisch")+'</span></span></button>'+
-          '</div>'+
+          vcard("verify-age-top", state.profile.ageVerified, "user", "Personalausweis", (state.profile.ageVerified?("Alter "+(ageFromYear(state.profile.birthYear)??"—")+" · "+escAttr(state.profile.gender||"—")):"Verifiziert Alter & Geschlecht"), [])+
+          vcard("verify-disability-top", state.profile.disabilityVerified, "pin", "Behindertenausweis", (state.profile.disabilityVerified?"Gehbehinderung — barrierefrei Standard":"Liest eine Gehbehinderung automatisch"), [])+
           '<div class="sect">Deine Vorteile</div>'+
-          benefitRows()+
+          benefitTiles()+
           '<button class="b1" type="submit">Speichern</button>'+
         '</form>'+
         '<button class="b3" type="button" data-action="welcome-open" style="width:100%">Reisebegleiter erneut zeigen</button>'+
